@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
-  Loader2,
   RotateCcw,
   Shuffle,
   Sparkles,
@@ -12,7 +11,7 @@ import {
 import { NAME_SUGGESTIONS, PRESET_ICONS, svgToDataUrl } from './data/icons';
 import { BrowserId, BrowserLogo } from './components/BrowserLogos';
 import { ExtensionIconRenderer, ExtensionPreview } from './components/ExtensionPreview';
-import { BuildResult, InstallModal } from './components/InstallModal';
+import { InstallModal } from './components/InstallModal';
 import { ProcessedUploadIcon, processUploadedIconFile } from './utils/imageCropper';
 
 const BROWSER_NAMES: Record<BrowserId, string> = {
@@ -61,11 +60,7 @@ export default function App() {
   const [selectedBrowser, setSelectedBrowser] = useState<BrowserId>(detectedBrowser);
   const [uploadedIcon, setUploadedIcon] = useState<ProcessedUploadIcon | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
-
-  const [isBuilding, setIsBuilding] = useState(false);
-  const [buildStep, setBuildStep] = useState<string>('');
-  const [buildError, setBuildError] = useState<string | null>(null);
-  const [buildResult, setBuildResult] = useState<BuildResult | null>(null);
+  const [isInstallOpen, setIsInstallOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -106,7 +101,6 @@ export default function App() {
     setUploadedIcon(null);
     setUploadError(null);
     setSelectedBrowser(detectedBrowser);
-    setBuildError(null);
   };
 
   const handleFileUpload = async (file: File | undefined) => {
@@ -120,44 +114,9 @@ export default function App() {
     }
   };
 
-  const handleBuildAndInstall = async () => {
-    if (nameValidationError || isBuilding) return;
-    setIsBuilding(true);
-    setBuildError(null);
-
-    try {
-      setBuildStep(`Preparing ${activeBrowserName} package...`);
-      const res = await fetch('/api/builder/build', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          extensionName: extensionName.trim(),
-          browser: selectedBrowser,
-          iconType: uploadedIcon ? 'upload' : 'preset',
-          iconId: selectedIconId,
-          uploadedImageBase64: uploadedIcon ? uploadedIcon.originalDataUrl : undefined
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || 'Package build failed.');
-      }
-
-      setBuildResult(data as BuildResult);
-
-      const link = document.createElement('a');
-      link.href = data.downloadUrl;
-      link.download = data.fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (err: any) {
-      setBuildError(err?.message || 'Unable to build extension package.');
-    } finally {
-      setIsBuilding(false);
-      setBuildStep('');
-    }
+  const handleOpenInstall = () => {
+    if (nameValidationError) return;
+    setIsInstallOpen(true);
   };
 
   return (
@@ -192,8 +151,8 @@ export default function App() {
             </a>
             <button
               type="button"
-              disabled={Boolean(nameValidationError) || isBuilding}
-              onClick={handleBuildAndInstall}
+              disabled={Boolean(nameValidationError)}
+              onClick={handleOpenInstall}
               className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 disabled:opacity-50 transition"
             >
               <BrowserLogo id={selectedBrowser} className="w-4 h-4" />
@@ -233,22 +192,13 @@ export default function App() {
           <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               type="button"
-              disabled={Boolean(nameValidationError) || isBuilding}
-              onClick={handleBuildAndInstall}
+              disabled={Boolean(nameValidationError)}
+              onClick={handleOpenInstall}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full bg-white text-black font-semibold text-sm sm:text-base hover:bg-zinc-200 disabled:opacity-50 transition shadow-[0_0_40px_rgba(255,255,255,0.22)]"
             >
-              {isBuilding ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>{buildStep || 'Building...'}</span>
-                </>
-              ) : (
-                <>
-                  <BrowserLogo id={selectedBrowser} className="w-5 h-5" />
-                  <span>Add to {activeBrowserName}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
+              <BrowserLogo id={selectedBrowser} className="w-5 h-5" />
+              <span>Add to {activeBrowserName}</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
 
             <a
@@ -259,8 +209,6 @@ export default function App() {
               <span>Customise Name & Icon</span>
             </a>
           </div>
-
-          {buildError && <p className="mt-4 text-sm text-rose-400">{buildError}</p>}
         </motion.div>
       </section>
 
@@ -478,25 +426,14 @@ export default function App() {
             <div className="liquid-glass rounded-3xl p-6 text-center space-y-4">
               <button
                 type="button"
-                disabled={Boolean(nameValidationError) || isBuilding}
-                onClick={handleBuildAndInstall}
+                disabled={Boolean(nameValidationError)}
+                onClick={handleOpenInstall}
                 className="w-full inline-flex items-center justify-center gap-3 px-6 py-4 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 disabled:opacity-50 transition shadow-[0_0_40px_rgba(255,255,255,0.18)]"
               >
-                {isBuilding ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span>{buildStep || 'Building Package...'}</span>
-                  </>
-                ) : (
-                  <>
-                    <BrowserLogo id={selectedBrowser} className="w-5 h-5" />
-                    <span>Add to {activeBrowserName}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
+                <BrowserLogo id={selectedBrowser} className="w-5 h-5" />
+                <span>Add to {activeBrowserName}</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
-
-              {buildError && <p className="text-xs text-rose-400">{buildError}</p>}
 
               <div className="flex items-center justify-center gap-2 text-xs text-zinc-400">
                 <span>Detected browser:</span>
@@ -525,10 +462,13 @@ export default function App() {
       </footer>
 
       <InstallModal
-        result={buildResult}
+        isOpen={isInstallOpen}
+        browserId={selectedBrowser}
+        extensionName={extensionName}
+        iconId={selectedIconId}
         iconSvg={activePresetIcon.svg}
         uploadedIconUrl={uploadedIcon?.preview128}
-        onClose={() => setBuildResult(null)}
+        onClose={() => setIsInstallOpen(false)}
       />
     </div>
   );
