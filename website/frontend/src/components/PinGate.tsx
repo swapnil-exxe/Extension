@@ -7,33 +7,61 @@ interface PinGateProps {
 }
 
 const VALID_PIN = '6767';
+const MAX_ATTEMPTS = 7;
+const ATTEMPTS_KEY = 'beyonder_pin_attempts_v1';
 
 export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
   const [digits, setDigits] = useState<string[]>(['', '', '', '']);
+  const [attemptsUsed, setAttemptsUsed] = useState<number>(() => {
+    try {
+      const saved = parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0', 10);
+      return Number.isFinite(saved) && saved >= 0 ? Math.min(saved, MAX_ATTEMPTS) : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [error, setError] = useState<boolean>(false);
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
+  const isLockedOut = attemptsUsed >= MAX_ATTEMPTS;
+  const remainingAttempts = Math.max(0, MAX_ATTEMPTS - attemptsUsed);
+
   useEffect(() => {
-    inputRefs.current[0]?.focus();
-  }, []);
+    if (!isLockedOut) {
+      inputRefs.current[0]?.focus();
+    }
+  }, [isLockedOut]);
 
   const submitPin = (nextDigits: string[]) => {
+    if (isLockedOut) return;
     const code = nextDigits.join('');
     if (code.length < 4) return;
+
     if (code === VALID_PIN) {
       setError(false);
+      try {
+        localStorage.removeItem(ATTEMPTS_KEY);
+      } catch {}
       onUnlock();
     } else {
+      const nextAttempts = Math.min(MAX_ATTEMPTS, attemptsUsed + 1);
+      setAttemptsUsed(nextAttempts);
+      try {
+        localStorage.setItem(ATTEMPTS_KEY, String(nextAttempts));
+      } catch {}
       setError(true);
       setTimeout(() => {
         setDigits(['', '', '', '']);
         setError(false);
-        inputRefs.current[0]?.focus();
+        if (nextAttempts < MAX_ATTEMPTS) {
+          inputRefs.current[0]?.focus();
+        }
       }, 550);
     }
   };
 
   const handleChange = (index: number, value: string) => {
+    if (isLockedOut) return;
     const clean = value.replace(/\D/g, '');
     if (!clean) {
       const copy = [...digits];
@@ -42,7 +70,6 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
       return;
     }
 
-    // Support pasting 4 digits at once
     if (clean.length > 1) {
       const pasted = clean.slice(0, 4).split('');
       const copy = ['', '', '', ''];
@@ -68,6 +95,7 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
   };
 
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isLockedOut) return;
     if (e.key === 'Backspace' && !digits[index] && index > 0) {
       const copy = [...digits];
       copy[index - 1] = '';
@@ -94,15 +122,23 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
         transition={{ duration: error ? 0.38 : 0.5, ease: [0.16, 1, 0.3, 1] }}
         className="liquid-glass relative z-10 w-full max-w-sm rounded-[32px] p-8 sm:p-10 text-center"
       >
-        <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mx-auto mb-5">
-          <Lock className="w-5 h-5 text-white" />
+        <div
+          className={`w-12 h-12 rounded-2xl border flex items-center justify-center mx-auto mb-5 ${
+            isLockedOut
+              ? 'bg-rose-500/15 border-rose-400/30'
+              : 'bg-white/10 border-white/15'
+          }`}
+        >
+          <Lock className={`w-5 h-5 ${isLockedOut ? 'text-rose-400' : 'text-white'}`} />
         </div>
 
         <h1 className="text-2xl font-semibold tracking-tight text-white">
-          Enter Access PIN
+          {isLockedOut ? 'Access Locked' : 'Enter Access PIN'}
         </h1>
         <p className="text-xs text-zinc-400 mt-1.5">
-          Enter the 4-digit PIN to unlock Beyonder.
+          {isLockedOut
+            ? 'Maximum 7 attempts exceeded.'
+            : 'Enter the 4-digit PIN to unlock Beyonder.'}
         </p>
 
         {/* 4 Glass PIN Boxes */}
@@ -116,12 +152,13 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
               type="password"
               inputMode="numeric"
               maxLength={4}
+              disabled={isLockedOut}
               value={digit}
               onChange={(e) => handleChange(idx, e.target.value)}
               onKeyDown={(e) => handleKeyDown(idx, e)}
               aria-label={`PIN digit ${idx + 1}`}
-              className={`h-16 w-full rounded-2xl text-center text-2xl font-semibold text-white bg-white/[0.06] backdrop-blur-xl border transition focus:outline-none ${
-                error
+              className={`h-16 w-full rounded-2xl text-center text-2xl font-semibold text-white bg-white/[0.06] backdrop-blur-xl border transition focus:outline-none disabled:opacity-35 disabled:cursor-not-allowed ${
+                isLockedOut || error
                   ? 'border-rose-400/80 bg-rose-500/10'
                   : digit
                     ? 'border-white/50 bg-white/[0.12]'
@@ -132,11 +169,16 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
         </div>
 
         <div className="h-5 mt-4">
-          {error && (
+          {isLockedOut ? (
             <p className="text-xs text-rose-400 font-medium">
-              Incorrect PIN. Try again.
+              0 of 7 attempts remaining.
             </p>
-          )}
+          ) : error || attemptsUsed > 0 ? (
+            <p className="text-xs text-rose-400 font-medium">
+              {error ? 'Incorrect PIN. ' : ''}
+              {remainingAttempts} of {MAX_ATTEMPTS} attempts remaining.
+            </p>
+          ) : null}
         </div>
       </motion.div>
     </div>
