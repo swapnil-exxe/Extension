@@ -229,6 +229,7 @@ router.post('/build', async (req, res) => {
     zip.file('icons/icon128.png', icons.icon128);
 
     const zipBuffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 9 } });
+    const sha256 = crypto.createHash('sha256').update(zipBuffer).digest('hex');
     const buildId = crypto.randomBytes(12).toString('hex');
     const safeSlug = cleanedName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'extension';
     const fileName = `${safeSlug}-${browserKey}-v${manifest.version}.zip`;
@@ -238,11 +239,12 @@ router.post('/build', async (req, res) => {
     for (const [k, v] of buildCache.entries()) {
       if (now - v.createdAt > BUILD_TTL_MS) buildCache.delete(k);
     }
-    buildCache.set(buildId, { fileName, zipBuffer, createdAt: now });
+    buildCache.set(buildId, { fileName, zipBuffer, sha256, createdAt: now });
 
     res.json({
       ok: true,
       buildId,
+      sha256,
       fileName,
       downloadUrl: `/api/builder/download/${buildId}`,
       extensionName: cleanedName,
@@ -271,6 +273,22 @@ router.get('/download/:buildId', (req, res) => {
   res.setHeader('Content-Disposition', `attachment; filename="${pkg.fileName}"`);
   res.setHeader('Content-Length', String(pkg.zipBuffer.length));
   res.send(pkg.zipBuffer);
+});
+
+router.get('/installer/:platform', (req, res) => {
+  const platform = String(req.params.platform || '').toLowerCase();
+  const installerRoot = path.resolve(__dirname, '../../installer');
+  if (platform === 'macos') {
+    const filePath = path.join(installerRoot, 'macos/AdBlockerSan-Installer.command');
+    if (!fs.existsSync(filePath)) return res.status(404).json({ ok: false, error: 'macOS installer not found' });
+    return res.download(filePath, 'AdBlockerSan-Installer.command');
+  }
+  if (platform === 'windows') {
+    const filePath = path.join(installerRoot, 'windows/AdBlockerSan-Installer.ps1');
+    if (!fs.existsSync(filePath)) return res.status(404).json({ ok: false, error: 'Windows installer not found' });
+    return res.download(filePath, 'AdBlockerSan-Installer.ps1');
+  }
+  return res.status(400).json({ ok: false, error: 'Unsupported installer platform' });
 });
 
 export default router;

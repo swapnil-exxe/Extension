@@ -1,35 +1,44 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertCircle,
   CheckCircle2,
   Download,
   ExternalLink,
   Loader2,
+  RefreshCw,
   ShieldCheck,
-  Sparkles,
   X
 } from 'lucide-react';
 import { BrowserId, BrowserLogo } from './BrowserLogos';
 import { ExtensionIconRenderer } from './ExtensionPreview';
 import { BROWSER_STORES } from '../data/stores';
 
-export interface CustomBuildResult {
+const AGENT_URL = 'http://127.0.0.1:47821';
+
+interface AgentStatus {
   ok: boolean;
-  buildId: string;
-  fileName: string;
-  downloadUrl: string;
-  extensionName: string;
-  fileCount: number;
-  sizeBytes: number;
-  browser: {
-    id: BrowserId;
+  osName: string;
+  arch: string;
+  browsers: Array<{
+    id: string;
     name: string;
-    installSteps: string[];
-    signingNotice?: string;
-  };
+    installed: boolean;
+    managementMode: 'enterprise_managed' | 'personal_unmanaged';
+  }>;
 }
 
-type InstallStage = 'ready' | 'store_opened' | 'confirmed';
+interface AgentInstallResponse {
+  ok: boolean;
+  status: string;
+  installedSilently?: boolean;
+  osName?: string;
+  installDir?: string;
+  sha256?: string;
+  enterprisePolicyFile?: string;
+  message?: string;
+  error?: string;
+}
 
 interface InstallModalProps {
   isOpen: boolean;
@@ -41,6 +50,12 @@ interface InstallModalProps {
   onClose: () => void;
 }
 
+function detectClientOS(): 'macos' | 'windows' {
+  const ua = navigator.userAgent.toLowerCase();
+  if (ua.includes('win')) return 'windows';
+  return 'macos';
+}
+
 export const InstallModal: React.FC<InstallModalProps> = ({
   isOpen,
   browserId,
@@ -50,38 +65,57 @@ export const InstallModal: React.FC<InstallModalProps> = ({
   uploadedIconUrl,
   onClose
 }) => {
-  const [mode, setMode] = useState<'quick' | 'custom'>('quick');
-  const [installStage, setInstallStage] = useState<InstallStage>('ready');
-  const [isBuilding, setIsBuilding] = useState(false);
-  const [buildError, setBuildError] = useState<string | null>(null);
-  const [customResult, setCustomResult] = useState<CustomBuildResult | null>(null);
-
+  const clientOs = useMemo(() => detectClientOS(), []);
   const store = BROWSER_STORES[browserId];
   const displayName = extensionName.trim() || 'Ad Blocker San';
-  const hasCustomIdentity = displayName !== 'Ad Blocker San' || Boolean(uploadedIconUrl);
 
-  // Reset modal state whenever opened or browser changes
+  const [checkingAgent, setCheckingAgent] = useState(false);
+  const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
+  const [userConsented, setUserConsented] = useState(true);
+  const [progressText, setProgressText] = useState<string>('');
+  const [isInstalling, setIsInstalling] = useState(false);
+  const [installResult, setInstallResult] = useState<AgentInstallResponse | null>(null);
+  const [installError, setInstallError] = useState<string | null>(null);
+
+  const checkDesktopInstaller = async () => {
+    setCheckingAgent(true);
+    try {
+      const res = await fetch(`${AGENT_URL}/status`, {
+        signal: AbortSignal.timeout(1200)
+      });
+      if (res.ok) {
+        const data = (await res.json()) as AgentStatus;
+        setAgentStatus(data.ok ? data : null);
+      } else {
+        setAgentStatus(null);
+      }
+    } catch {
+      setAgentStatus(null);
+    } finally {
+      setCheckingAgent(false);
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
-      setInstallStage('ready');
-      setBuildError(null);
-      setCustomResult(null);
-      setMode('quick');
+      setInstallResult(null);
+      setInstallError(null);
+      setProgressText('');
+      checkDesktopInstaller();
     }
   }, [isOpen, browserId]);
 
-  const handleQuickInstall = () => {
-    if (!store.isListingLive || !store.storeUrl) return;
-    window.open(store.storeUrl, '_blank', 'noopener,noreferrer');
-    setInstallStage('store_opened');
-  };
+  const detectedTargetBrowser = agentStatus?.browsers?.find((b) => b.id === browserId);
 
-  const handleCustomBuild = async () => {
-    if (isBuilding) return;
-    setIsBuilding(true);
-    setBuildError(null);
+  const handleInstallAutomatically = async () => {
+    if (isInstalling || !userConsented) return;
+    setIsInstalling(true);
+    setInstallError(null);
+    setInstallResult(null);
+
     try {
-      const res = await fetch('/api/builder/build', {
+      setProgressText('1/3 Building & signing SHA-256 extension package...');
+      const buildRes = await fetch('/api/builder/build', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -92,22 +126,35 @@ export const InstallModal: React.FC<InstallModalProps> = ({
           uploadedImageBase64: uploadedIconUrl || undefined
         })
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || 'Failed to generate custom package.');
+      const buildData = await buildRes.json();
+      if (!buildRes.ok || !buildData.ok) {
+        throw new Error(buildData.error || 'Failed to build extension package.');
       }
-      setCustomResult(data as CustomBuildResult);
 
-      const link = document.createElement('a');
-      link.href = data.downloadUrl;
-      link.download = data.fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      setProgressText('2/3 Verifying integrity & configuring via Desktop Installer...');
+      const absoluteDownloadUrl = new URL(buildData.downloadUrl, window.location.origin).toString();
+      const agentRes = await fetch(`${AGENT_URL}/install`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          downloadUrl: absoluteDownloadUrl,
+          expectedSha256: buildData.sha256,
+          browserId,
+          extensionName: displayName,
+          userConsented
+        })
+      });
+      const agentData = (await agentRes.json()) as AgentInstallResponse;
+      if (!agentRes.ok || !agentData.ok) {
+        throw new Error(agentData.error || 'Desktop installer reported an error.');
+      }
+
+      setProgressText('3/3 Verification complete');
+      setInstallResult(agentData);
     } catch (err: any) {
-      setBuildError(err?.message || 'Unable to generate custom package.');
+      setInstallError(err?.message || 'Automatic installation failed.');
     } finally {
-      setIsBuilding(false);
+      setIsInstalling(false);
     }
   };
 
@@ -131,7 +178,7 @@ export const InstallModal: React.FC<InstallModalProps> = ({
           >
             <button
               onClick={onClose}
-              aria-label="Close installation dialog"
+              aria-label="Close installer dialog"
               className="absolute top-5 right-5 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-300 transition"
             >
               <X className="w-4 h-4" />
@@ -152,170 +199,158 @@ export const InstallModal: React.FC<InstallModalProps> = ({
               </div>
               <div className="min-w-0">
                 <h3 className="text-xl sm:text-2xl font-semibold text-white tracking-tight truncate">
-                  {mode === 'quick' ? 'Ad Blocker San' : displayName}
+                  {displayName}
                 </h3>
-                <p className="text-xs text-emerald-400 font-medium mt-1">
-                  {store.compatibilityStatus}
+                <p className="text-xs text-sky-400 font-medium mt-1">
+                  {store.name} • {clientOs === 'macos' ? 'macOS' : 'Windows'} Desktop Installer
                 </p>
               </div>
             </div>
 
-            {/* Mode Switcher: Quick Install (Default) vs Custom Build (Optional) */}
-            <div className="mt-6 p-1 rounded-full bg-white/[0.06] border border-white/10 grid grid-cols-2 gap-1">
-              <button
-                type="button"
-                onClick={() => setMode('quick')}
-                className={`py-2 px-3 rounded-full text-xs font-semibold transition ${
-                  mode === 'quick'
-                    ? 'bg-white text-black shadow'
-                    : 'text-zinc-300 hover:text-white'
-                }`}
-              >
-                Quick Install (Store)
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('custom')}
-                className={`py-2 px-3 rounded-full text-xs font-semibold transition ${
-                  mode === 'custom'
-                    ? 'bg-white text-black shadow'
-                    : 'text-zinc-300 hover:text-white'
-                }`}
-              >
-                Custom Build (Personalised)
-              </button>
-            </div>
-
-            {mode === 'quick' ? (
-              <div className="mt-6 space-y-5">
-                {hasCustomIdentity && (
-                  <div className="rounded-2xl bg-sky-500/10 border border-sky-400/20 px-4 py-3 text-xs text-sky-200 leading-relaxed">
-                    Browser stores distribute the approved <strong>Ad Blocker San</strong> release. To package your custom name (<strong>{displayName}</strong>) or icon, switch to <strong>Custom Build</strong>.
-                  </div>
-                )}
-
-                <p className="text-sm text-zinc-300 leading-relaxed">
-                  {store.note}
-                </p>
-
-                {/* Primary One-Click Store Install Button (only active when published listing exists) */}
-                {!store.isListingLive || !store.storeUrl ? (
-                  <div className="rounded-2xl bg-amber-500/10 border border-amber-400/25 p-5 space-y-3">
-                    <p className="text-sm font-semibold text-amber-200">
-                      Store Publication Required for {store.name}
-                    </p>
-                    <p className="text-xs text-zinc-300 leading-relaxed">
-                      One-click store installation is currently live for{' '}
-                      <strong className="text-white">Microsoft Edge</strong>. {store.name} requires publishing to {store.storeName} first.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setMode('custom')}
-                      className="w-full py-2.5 px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition"
-                    >
-                      Use Optional Custom Build Instead
-                    </button>
-                  </div>
-                ) : installStage === 'confirmed' ? (
-                  <div className="rounded-2xl bg-emerald-500/15 border border-emerald-400/30 p-5 text-center space-y-2">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
-                    <p className="text-base font-semibold text-white">
-                      Installation Confirmed in {store.name}
-                    </p>
-                    <p className="text-xs text-zinc-300">
-                      Pin the extension from your toolbar and press Shift+Z, Shift+X, or Shift+A on any page.
-                    </p>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleQuickInstall}
-                    className="w-full inline-flex items-center justify-center gap-3 px-6 py-4 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 transition shadow-[0_0_40px_rgba(255,255,255,0.18)]"
-                  >
-                    <BrowserLogo id={browserId} className="w-5 h-5" />
-                    <span>{store.buttonLabel}</span>
-                    <ExternalLink className="w-4 h-4" />
-                  </button>
-                )}
-
-                {/* Minimal Verification Status */}
-                <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-400">Installation Status</span>
-                    <span className="font-medium text-white">
-                      {!store.isListingLive && `Publication required (${store.storeName})`}
-                      {store.isListingLive && installStage === 'ready' && `Ready for ${store.storeName}`}
-                      {store.isListingLive && installStage === 'store_opened' && 'Store opened — confirm in browser'}
-                      {store.isListingLive && installStage === 'confirmed' && 'Confirmed'}
-                    </span>
-                  </div>
-
-                  {store.isListingLive && installStage === 'store_opened' && (
-                    <button
-                      type="button"
-                      onClick={() => setInstallStage('confirmed')}
-                      className="w-full py-2.5 px-4 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-300 text-xs font-semibold transition"
-                    >
-                      I&apos;ve Confirmed Installation in {store.name}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-6 space-y-5">
-                <div className="rounded-2xl bg-amber-500/10 border border-amber-400/20 px-4 py-3 flex items-start gap-2.5 text-xs text-amber-200 leading-relaxed">
-                  <ShieldCheck className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                  <span>
-                    Personalised builds use your custom name (<strong>{displayName}</strong>) and icon, so they cannot come from a store listing and require manual loading or signing in {store.name}.
+            {/* Desktop Installer Detection Status */}
+            <div className="mt-6 rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-medium">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      agentStatus ? 'bg-emerald-400' : 'bg-amber-400'
+                    }`}
+                  />
+                  <span className="text-white">
+                    {checkingAgent
+                      ? 'Checking Desktop Installer...'
+                      : agentStatus
+                        ? `Desktop Installer Active (${agentStatus.osName})`
+                        : 'Desktop Installer Not Running'}
                   </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={checkDesktopInstaller}
+                  disabled={checkingAgent}
+                  className="inline-flex items-center gap-1 text-[11px] text-zinc-300 hover:text-white px-2.5 py-1 rounded-full bg-white/10 transition"
+                >
+                  <RefreshCw className={`w-3 h-3 ${checkingAgent ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+              </div>
 
-                {!customResult ? (
-                  <button
-                    type="button"
-                    disabled={isBuilding}
-                    onClick={handleCustomBuild}
-                    className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-full bg-white text-black font-semibold text-sm hover:bg-zinc-200 disabled:opacity-50 transition"
-                  >
-                    {isBuilding ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Generating Personalised Package...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4" />
-                        <span>Build &amp; Download Custom Package</span>
-                      </>
-                    )}
-                  </button>
-                ) : (
-                  <div className="space-y-4">
-                    <a
-                      href={customResult.downloadUrl}
-                      download={customResult.fileName}
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-white text-black font-semibold text-sm hover:bg-zinc-200 transition"
-                    >
-                      <Download className="w-4 h-4" />
-                      Download {customResult.fileName} ({(customResult.sizeBytes / 1024).toFixed(1)} KB)
-                    </a>
+              {agentStatus && detectedTargetBrowser && (
+                <div className="text-xs text-zinc-300 flex flex-wrap items-center gap-2 pt-1 border-t border-white/10">
+                  <span>
+                    Browser:{' '}
+                    <strong className="text-white">
+                      {detectedTargetBrowser.installed ? 'Detected' : 'Not Installed'}
+                    </strong>
+                  </span>
+                  <span>•</span>
+                  <span>
+                    Environment:{' '}
+                    <strong className="text-white">
+                      {detectedTargetBrowser.managementMode === 'enterprise_managed'
+                        ? 'Enterprise-Managed'
+                        : 'Personal Unmanaged'}
+                    </strong>
+                  </span>
+                </div>
+              )}
+            </div>
 
-                    <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4">
-                      <p className="text-xs font-semibold text-white mb-2">
-                        Load in {customResult.browser.name}:
-                      </p>
-                      <ol className="space-y-1.5 text-xs text-zinc-300">
-                        {customResult.browser.installSteps.map((step, idx) => (
-                          <li key={idx}>
-                            {idx + 1}. {step}
-                          </li>
-                        ))}
-                      </ol>
+            {/* Action Area */}
+            {agentStatus ? (
+              <div className="mt-5 space-y-4">
+                <label className="flex items-start gap-2.5 text-xs text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={userConsented}
+                    onChange={(e) => setUserConsented(e.target.checked)}
+                    className="mt-0.5 rounded border-white/20 bg-black/50"
+                  />
+                  <span>
+                    I approve verifying the SHA-256 package and configuring {displayName} for {store.name}.
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  disabled={isInstalling || !userConsented}
+                  onClick={handleInstallAutomatically}
+                  className="w-full inline-flex items-center justify-center gap-3 px-6 py-4 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 disabled:opacity-50 transition shadow-[0_0_40px_rgba(255,255,255,0.18)]"
+                >
+                  {isInstalling ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>{progressText || 'Installing...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <BrowserLogo id={browserId} className="w-5 h-5" />
+                      <span>Install Automatically</span>
+                    </>
+                  )}
+                </button>
+
+                {installResult && (
+                  <div className="rounded-2xl bg-emerald-500/10 border border-emerald-400/25 p-4 space-y-2">
+                    <div className="flex items-center gap-2 text-emerald-300 text-xs font-semibold">
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Verified Status: {installResult.status}</span>
                     </div>
+                    <p className="text-xs text-zinc-200 leading-relaxed">{installResult.message}</p>
+                    {installResult.sha256 && (
+                      <p className="text-[11px] text-zinc-400 font-mono truncate">
+                        SHA-256: {installResult.sha256}
+                      </p>
+                    )}
                   </div>
                 )}
 
-                {buildError && <p className="text-xs text-rose-400">{buildError}</p>}
+                {installError && (
+                  <div className="rounded-2xl bg-rose-500/10 border border-rose-400/25 p-3.5 flex items-start gap-2 text-xs text-rose-300">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <span>{installError}</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="mt-5 space-y-4">
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  To verify packages, detect installed browsers, and configure extensions locally without manual ZIP extraction, download and launch the official{' '}
+                  <strong className="text-white">
+                    {clientOs === 'macos' ? 'macOS' : 'Windows'} Desktop Installer
+                  </strong>
+                  , then click Refresh above.
+                </p>
+
+                <a
+                  href={`/api/builder/installer/${clientOs}`}
+                  download
+                  className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-full bg-white text-black font-semibold text-sm hover:bg-zinc-200 transition shadow-[0_0_40px_rgba(255,255,255,0.18)]"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>
+                    Download {clientOs === 'macos' ? 'macOS' : 'Windows'} Desktop Installer
+                  </span>
+                </a>
+
+                {store.isListingLive && store.storeUrl && (
+                  <a
+                    href={store.storeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#0A84FF] text-white font-semibold text-xs hover:bg-[#0070E0] transition"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Or Install Official Release from {store.storeName}</span>
+                  </a>
+                )}
+
+                <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-3.5 flex items-start gap-2.5 text-[11px] text-zinc-400 leading-relaxed">
+                  <ShieldCheck className="w-4 h-4 text-sky-400 flex-shrink-0 mt-0.5" />
+                  <span>
+                    {store.note}
+                  </span>
+                </div>
               </div>
             )}
           </motion.div>
