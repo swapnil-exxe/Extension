@@ -9,8 +9,8 @@ interface PinGateProps {
 const VALID_PIN = '6767';
 const MAX_ATTEMPTS = 7;
 const LOCKOUT_MS = 5 * 60 * 1000; // 5 minutes
-const ATTEMPTS_KEY = 'beyonder_pin_attempts_v1';
-const LOCK_UNTIL_KEY = 'beyonder_pin_lock_until_v1';
+const ATTEMPTS_KEY = 'beyonder_pin_attempts_v2';
+const LOCK_UNTIL_KEY = 'beyonder_pin_lock_until_v2';
 
 function formatCountdown(ms: number): string {
   const totalSec = Math.max(0, Math.ceil(ms / 1000));
@@ -30,6 +30,11 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
         return 0;
       }
       const saved = parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0', 10);
+      if (saved >= MAX_ATTEMPTS && (!lockUntil || lockUntil <= Date.now())) {
+        localStorage.removeItem(ATTEMPTS_KEY);
+        localStorage.removeItem(LOCK_UNTIL_KEY);
+        return 0;
+      }
       return Number.isFinite(saved) && saved >= 0 ? Math.min(saved, MAX_ATTEMPTS) : 0;
     } catch {
       return 0;
