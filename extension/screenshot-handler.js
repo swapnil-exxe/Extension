@@ -252,6 +252,79 @@
 
         img.src = fullDataUrl;
       });
+    },
+
+    /**
+     * Crop captured viewport image to the specified rectangle as lossless PNG for local Tesseract OCR.
+     * Avoids JPEG compression artifacts and preserves sharp text up to 2400px.
+     */
+    async cropImageForOCR(fullDataUrl, cropRect) {
+      return new Promise((resolve) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            resolve(null);
+          }
+        }, 1500);
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            const dpr = (cropRect && cropRect.devicePixelRatio) || 1;
+
+            let sx = 0;
+            let sy = 0;
+            let sw = img.width;
+            let sh = img.height;
+
+            if (cropRect && cropRect.width && cropRect.height) {
+              sx = Math.max(0, Math.round(cropRect.x * dpr));
+              sy = Math.max(0, Math.round(cropRect.y * dpr));
+              sw = Math.min(img.width - sx, Math.round(cropRect.width * dpr));
+              sh = Math.min(img.height - sy, Math.round(cropRect.height * dpr));
+            }
+
+            if (sw <= 20 || sh <= 20) {
+              sx = 0; sy = 0; sw = img.width; sh = img.height;
+            }
+
+            const maxDim = 2400;
+            let destW = sw;
+            let destH = sh;
+            if (destW > maxDim || destH > maxDim) {
+              if (destW > destH) {
+                destH = Math.round((destH * maxDim) / destW);
+                destW = maxDim;
+              } else {
+                destW = Math.round((destW * maxDim) / destH);
+                destH = maxDim;
+              }
+            }
+
+            canvas.width = destW;
+            canvas.height = destH;
+
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, destW, destH);
+
+            finish(canvas.toDataURL('image/png'));
+          } catch (err) {
+            finish(null);
+          }
+        };
+
+        img.onerror = () => finish(null);
+        img.src = fullDataUrl;
+      });
     }
   };
 

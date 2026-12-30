@@ -8,6 +8,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 import express from 'express';
+import fs from 'fs';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -21,8 +22,9 @@ const PORT = process.env.PORT || 3000;
 const isCloud = Boolean(process.env.RENDER || process.env.PORT || process.env.NODE_ENV === 'production');
 const HOST = process.env.HOST || (isCloud ? '0.0.0.0' : '127.0.0.1');
 
-// 1. Security Headers with Helmet
+// 1. Security Headers with Helmet (CSP disabled to allow Studio inline SVG/React bundle)
 app.use(helmet({
+  contentSecurityPolicy: false,
   crossOriginResourcePolicy: { policy: 'cross-origin' }
 }));
 
@@ -92,6 +94,26 @@ app.get('/api/health', (req, res) => {
 app.use('/api', answerRouter);
 app.use('/api', ollamaRouter);
 app.use('/api/auth', authRouter);
+
+// 6b. Mount Extension Customisation Studio API & Frontend (if built)
+try {
+  const studioRouterPath = path.resolve(__dirname, '../website/backend/dist/routes/builder.js');
+  if (fs.existsSync(studioRouterPath)) {
+    const { default: builderRouter } = await import(studioRouterPath);
+    app.use('/api/builder', builderRouter);
+  }
+} catch (studioErr) {
+  console.warn('[Studio] Builder API not mounted:', studioErr.message);
+}
+
+const studioDistDir = path.resolve(__dirname, '../website/frontend/dist');
+if (fs.existsSync(studioDistDir)) {
+  app.use(express.static(studioDistDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(studioDistDir, 'index.html'));
+  });
+}
 
 // 7. Global 404 Handler
 app.use((req, res) => {

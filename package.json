@@ -3,6 +3,8 @@
   "version": "1.0.3",
   "description": "Chrome Extension & Node.js AI Backend for Moodle Quiz Assistance",
   "scripts": {
+    "build": "npm --prefix backend install && npm --prefix website/backend install && npm --prefix website/backend run build && npm --prefix website/frontend install && npm --prefix website/frontend run build",
+    "postinstall": "npm --prefix backend install && npm --prefix website/backend install && npm --prefix website/backend run build && npm --prefix website/frontend install && npm --prefix website/frontend run build",
     "start": "npm --prefix backend start",
     "backend": "npm --prefix backend start",
     "dev": "npm --prefix backend run dev",

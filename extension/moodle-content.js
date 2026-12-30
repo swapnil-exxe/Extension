@@ -1512,7 +1512,50 @@
   }
 
   /**
-   * Execute Shortcut 2: Shift + X — Solve Question Using a Screenshot (Vision)
+   * Parse reconstructed OCR text into structured { question, options, isMultiple }.
+   * Supports A./A)/(A)/[A] and 1./1)/(1)/[1] markers, multi-line options, and True/False.
+   */
+  function parseOCRQuestionAndOptions(ocrText) {
+    const raw = (ocrText || '').trim();
+    if (!raw) return { question: '', options: [], isMultiple: false };
+
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const questionLines = [];
+    const options = [];
+    let currentOption = null;
+
+    const optionRegex = /^(?:(?:\(([A-Ja-j1-9]|10)\))|(?:\[([A-Ja-j1-9]|10)\])|([A-Ja-j1-9]|10)[\.\:\)\-])\s*(.+)$/;
+    const numToLetter = (token) => {
+      const n = parseInt(token, 10);
+      if (Number.isFinite(n) && n >= 1 && n <= 10) {
+        return String.fromCharCode(64 + n);
+      }
+      return token.toUpperCase();
+    };
+
+    for (const line of lines) {
+      const match = line.match(optionRegex);
+      if (match) {
+        const rawLabel = match[1] || match[2] || match[3];
+        const body = (match[4] || '').trim();
+        const id = numToLetter(rawLabel);
+        currentOption = { id, text: `${id}. ${body}` };
+        options.push(currentOption);
+      } else if (currentOption) {
+        // Continuation of previous option line
+        currentOption.text = `${currentOption.text} ${line}`;
+      } else {
+        questionLines.push(line);
+      }
+    }
+
+    const question = questionLines.join('\n').trim() || raw;
+    const isMultiple = isMultipleAnswerQuestion(question, false);
+    return { question, options, isMultiple };
+  }
+
+  /**
+   * Execute Shortcut 2: Shift + X — Solve Question Using a Screenshot (Vision + Local Tesseract OCR)
    * With visual on-screen snipping tool so the user selects the exact region!
    */
   async function solveQuestionScreenshot(prefilledQuestion = '', isInteractive = false) {
@@ -1607,17 +1650,53 @@
       }
 
       let finalImageUrl = captureRes.dataUrl;
+      let ocrImageUrl = null;
       if (cropRect && window.MoodleScreenshotHandler) {
         finalImageUrl = await window.MoodleScreenshotHandler.cropImage(captureRes.dataUrl, cropRect);
+        if (typeof window.MoodleScreenshotHandler.cropImageForOCR === 'function') {
+          ocrImageUrl = await window.MoodleScreenshotHandler.cropImageForOCR(captureRes.dataUrl, cropRect);
+        }
       }
 
       if (notif) {
         notif.showStatus('Quick AI — Solving screenshot...');
       }
 
+      // Primary OCR path: Local Tesseract 5.5.5 via Chrome Native Messaging (in-memory PNG)
+      // Automatically falls back to existing vision/DOM workflow if unavailable or failed.
+      let ocrUsed = false;
+      if (ocrImageUrl && ocrImageUrl.startsWith('data:image/png')) {
+        try {
+          const ocrRes = await chrome.runtime.sendMessage({
+            action: 'OCR_EXTRACT_TEXT',
+            image: ocrImageUrl
+          });
+          if (ocrRes && ocrRes.ok && ocrRes.text && ocrRes.text.trim().length >= 3) {
+            const parsedOcr = parseOCRQuestionAndOptions(ocrRes.text);
+            if (parsedOcr.question && (isInteractive || !partialText)) {
+              partialText = parsedOcr.question;
+            }
+            if (parsedOcr.options.length >= 2 && (isInteractive || extractedOptions.length < 2)) {
+              extractedOptions = parsedOcr.options;
+            }
+            ocrUsed = true;
+            console.log('[Moodle AI] TESSERACT_OCR_EXTRACTED:', {
+              engine: ocrRes.engine,
+              layout: ocrRes.layout,
+              meanConfidence: ocrRes.meanConfidence,
+              optionCount: parsedOcr.options.length,
+              latencyMs: ocrRes.latencyMs
+            });
+          }
+        } catch (ocrErr) {
+          console.log('[Moodle AI] Tesseract OCR unavailable, falling back to existing vision workflow:', ocrErr.message);
+        }
+      }
+
       console.log('[Moodle AI] BACKGROUND_MESSAGE_SENT:', {
         action: 'ANALYZE_QUESTION',
-        questionType: 'vision'
+        questionType: 'vision',
+        ocrUsed
       });
 
       let response = null;
@@ -1902,6 +1981,7 @@
     getQuestionContainers,
     solveCurrentQuestion,
     solveQuestionScreenshot,
+    parseOCRQuestionAndOptions,
     showLastAnswerAgain,
     getLastAnswer: () => lastAnswer
   };

@@ -10,6 +10,94 @@ const DEFAULT_SETTINGS = {
   backendUrl: 'https://extension-w1ac.onrender.com'
 };
 
+const NATIVE_OCR_HOST = 'com.adblockersan.ocr';
+const inFlightOcrRequests = new Map();
+
+/**
+ * Execute local Tesseract 5.5.5 OCR via Chrome Native Messaging.
+ * Never throws; returns { ok: false, fallback: true, error } when host or Tesseract is unavailable.
+ */
+async function runNativeTesseractOCR(imageDataUrl, options = {}) {
+  if (!imageDataUrl || typeof imageDataUrl !== 'string') {
+    return { ok: false, fallback: true, error: 'Missing image data for OCR' };
+  }
+  if (!chrome.runtime || typeof chrome.runtime.sendNativeMessage !== 'function') {
+    return { ok: false, fallback: true, error: 'Native messaging API unavailable' };
+  }
+
+  // Only pass PNG data to native host (Tesseract native host expects PNG in memory)
+  if (!imageDataUrl.startsWith('data:image/png')) {
+    return { ok: false, fallback: true, error: 'Non-PNG image passed to native OCR; falling back to vision' };
+  }
+
+  const cacheKey = `${imageDataUrl.length}:${imageDataUrl.slice(-64)}`;
+  if (inFlightOcrRequests.has(cacheKey)) {
+    return await inFlightOcrRequests.get(cacheKey);
+  }
+
+  const ocrPromise = new Promise((resolve) => {
+    let settled = false;
+    const timeoutMs = options.timeoutMs || 6500;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve({ ok: false, fallback: true, error: `Native OCR timed out after ${timeoutMs}ms` });
+      }
+    }, timeoutMs);
+
+    try {
+      chrome.runtime.sendNativeMessage(
+        NATIVE_OCR_HOST,
+        {
+          action: 'ocr',
+          imageBase64: imageDataUrl,
+          language: options.language || 'eng',
+          tableMode: options.tableMode || 'automatic',
+          ignoreLineBreaks: Boolean(options.ignoreLineBreaks)
+        },
+        (response) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+
+          if (chrome.runtime.lastError) {
+            resolve({
+              ok: false,
+              fallback: true,
+              error: chrome.runtime.lastError.message || 'Native OCR host disconnected'
+            });
+            return;
+          }
+
+          if (!response || !response.ok || !response.text) {
+            resolve({
+              ok: false,
+              fallback: true,
+              error: (response && response.error) || 'Native OCR returned no usable text'
+            });
+            return;
+          }
+
+          resolve(response);
+        }
+      );
+    } catch (err) {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve({ ok: false, fallback: true, error: err.message || 'Native messaging invocation failed' });
+      }
+    }
+  });
+
+  inFlightOcrRequests.set(cacheKey, ocrPromise);
+  try {
+    return await ocrPromise;
+  } finally {
+    inFlightOcrRequests.delete(cacheKey);
+  }
+}
+
 /**
  * Configure declarativeNetRequest to bypass Ollama's 403 Forbidden origin check
  * by rewriting browser origin to http://127.0.0.1:11434 for direct Ollama calls.
@@ -216,6 +304,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ success: false, error: err.message || 'Image fetch failed' });
       });
     return true; // Keep port open
+  }
+
+  if (message.action === 'OCR_EXTRACT_TEXT') {
+    runNativeTesseractOCR(message.image, message.options || {})
+      .then(sendResponse)
+      .catch((err) => {
+        sendResponse({ ok: false, fallback: true, error: err.message || 'Native OCR failed' });
+      });
+    return true;
   }
 
   if (message.action === 'ANALYZE_QUESTION') {
