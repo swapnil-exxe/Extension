@@ -171,9 +171,7 @@ export default function App() {
           className="max-w-4xl mx-auto"
         >
           <h1 className="text-5xl sm:text-7xl md:text-8xl font-semibold tracking-tight leading-[1.04] text-white">
-            Your Browser.
-            <br />
-            Your Rules.
+            Meet Beyonder.
           </h1>
 
           <p className="mt-6 text-xl sm:text-2xl text-zinc-200 font-normal max-w-2xl mx-auto leading-relaxed">
