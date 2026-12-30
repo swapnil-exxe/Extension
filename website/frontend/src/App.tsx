@@ -156,7 +156,7 @@ export default function App() {
               className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 disabled:opacity-50 transition"
             >
               <BrowserLogo id={selectedBrowser} className="w-4 h-4" />
-              <span>Install Automatically</span>
+              <span>Add to {activeBrowserName}</span>
             </button>
           </div>
         </nav>
@@ -197,7 +197,7 @@ export default function App() {
               className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full bg-white text-black font-semibold text-sm sm:text-base hover:bg-zinc-200 disabled:opacity-50 transition shadow-[0_0_40px_rgba(255,255,255,0.22)]"
             >
               <BrowserLogo id={selectedBrowser} className="w-5 h-5" />
-              <span>Install Automatically for {activeBrowserName}</span>
+              <span>Add to {activeBrowserName}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
@@ -431,7 +431,7 @@ export default function App() {
                 className="w-full inline-flex items-center justify-center gap-3 px-6 py-4 rounded-full bg-white text-black font-semibold text-base hover:bg-zinc-200 disabled:opacity-50 transition shadow-[0_0_40px_rgba(255,255,255,0.18)]"
               >
                 <BrowserLogo id={selectedBrowser} className="w-5 h-5" />
-                <span>Install Automatically for {activeBrowserName}</span>
+                <span>Add to {activeBrowserName}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
