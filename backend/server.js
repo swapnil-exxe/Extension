@@ -15,6 +15,7 @@ import rateLimit from 'express-rate-limit';
 import answerRouter from './routes/answer.js';
 import authRouter from './routes/auth.js';
 import ollamaRouter from './routes/ollama.js';
+import builderRouter from './routes/builder.js';
 import { getActiveProviderInfo } from './services/llm-provider.js';
 
 const app = express();
@@ -94,17 +95,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api', answerRouter);
 app.use('/api', ollamaRouter);
 app.use('/api/auth', authRouter);
-
-// 6b. Mount Extension Customisation Studio API & Frontend (if built)
-try {
-  const studioRouterPath = path.resolve(__dirname, '../website/backend/dist/routes/builder.js');
-  if (fs.existsSync(studioRouterPath)) {
-    const { default: builderRouter } = await import(studioRouterPath);
-    app.use('/api/builder', builderRouter);
-  }
-} catch (studioErr) {
-  console.warn('[Studio] Builder API not mounted:', studioErr.message);
-}
+app.use('/api/builder', builderRouter);
 
 const studioDistDir = path.resolve(__dirname, '../website/frontend/dist');
 if (fs.existsSync(studioDistDir)) {

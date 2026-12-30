@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { BrowserId, BrowserLogo } from './BrowserLogos';
+import { svgToDataUrl } from '../data/icons';
 
 interface ExtensionPreviewProps {
   extensionName: string;
@@ -21,19 +22,12 @@ export function ExtensionIconRenderer({
   sizeClass?: string;
   roundedClass?: string;
 }) {
-  if (uploadedIconUrl) {
-    return (
-      <img
-        src={uploadedIconUrl}
-        alt="Custom extension icon"
-        className={`${sizeClass} ${roundedClass} object-cover shadow-lg`}
-      />
-    );
-  }
+  const src = uploadedIconUrl || (iconSvg ? svgToDataUrl(iconSvg) : '');
   return (
-    <div
-      className={`${sizeClass} ${roundedClass} overflow-hidden shadow-lg flex-shrink-0`}
-      dangerouslySetInnerHTML={{ __html: iconSvg || '' }}
+    <img
+      src={src}
+      alt="Extension icon"
+      className={`${sizeClass} ${roundedClass} object-cover shadow-lg flex-shrink-0`}
     />
   );
 }
@@ -63,7 +57,6 @@ export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
 
       {/* Realistic Browser Toolbar Mockup */}
       <div className="rounded-2xl bg-[#121216] border border-white/10 overflow-hidden shadow-2xl">
-        {/* Window Traffic Lights + Address Bar */}
         <div className="px-4 py-3 bg-[#1A1A1F] border-b border-white/10 flex items-center gap-3">
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]" />
@@ -73,7 +66,6 @@ export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
           <div className="flex-1 bg-black/40 border border-white/10 rounded-full px-3.5 py-1 text-xs text-zinc-400 truncate">
             https://moodle.university.edu/quiz/attempt
           </div>
-          {/* Pinned Toolbar Icon (16x16 / 20x20) */}
           <motion.div
             key={`${displayName}-${uploadedIconUrl || iconSvg?.slice(0, 40)}`}
             initial={{ scale: 0.85, opacity: 0.6 }}
@@ -94,7 +86,6 @@ export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
           </motion.div>
         </div>
 
-        {/* Extension Management Card Preview */}
         <div className="p-5 bg-gradient-to-b from-[#0E0E12] to-[#08080A]">
           <div className="flex items-start gap-4">
             <motion.div
@@ -125,21 +116,20 @@ export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
               <div className="mt-3 flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  Enabled in {browserName}
+                  Ready for {browserName}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Required Icon Resolutions Preview */}
           <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-zinc-500">Packaged PNG Assets</span>
+            <span className="text-[11px] text-zinc-400">Packaged PNG Sizes</span>
             <div className="flex items-end gap-3">
               {[
-                { label: '16', cls: 'w-4 h-4 rounded-[4px]' },
-                { label: '32', cls: 'w-5 h-5 rounded-[5px]' },
-                { label: '48', cls: 'w-7 h-7 rounded-lg' },
-                { label: '128', cls: 'w-9 h-9 rounded-xl' }
+                { label: '16px', cls: 'w-4 h-4 rounded-[4px]' },
+                { label: '32px', cls: 'w-5 h-5 rounded-[5px]' },
+                { label: '48px', cls: 'w-7 h-7 rounded-lg' },
+                { label: '128px', cls: 'w-9 h-9 rounded-xl' }
               ].map((sz) => (
                 <div key={sz.label} className="flex flex-col items-center gap-1">
                   <ExtensionIconRenderer
@@ -148,7 +138,7 @@ export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
                     sizeClass={sz.cls}
                     roundedClass=""
                   />
-                  <span className="text-[10px] text-zinc-500">{sz.label}px</span>
+                  <span className="text-[10px] text-zinc-400">{sz.label}</span>
                 </div>
               ))}
             </div>
