@@ -8,29 +8,74 @@ interface PinGateProps {
 
 const VALID_PIN = '6767';
 const MAX_ATTEMPTS = 7;
+const LOCKOUT_MS = 5 * 60 * 1000; // 5 minutes
 const ATTEMPTS_KEY = 'beyonder_pin_attempts_v1';
+const LOCK_UNTIL_KEY = 'beyonder_pin_lock_until_v1';
+
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
   const [digits, setDigits] = useState<string[]>(['', '', '', '']);
   const [attemptsUsed, setAttemptsUsed] = useState<number>(() => {
     try {
+      const lockUntil = parseInt(localStorage.getItem(LOCK_UNTIL_KEY) || '0', 10);
+      if (lockUntil > 0 && Date.now() >= lockUntil) {
+        localStorage.removeItem(LOCK_UNTIL_KEY);
+        localStorage.removeItem(ATTEMPTS_KEY);
+        return 0;
+      }
       const saved = parseInt(localStorage.getItem(ATTEMPTS_KEY) || '0', 10);
       return Number.isFinite(saved) && saved >= 0 ? Math.min(saved, MAX_ATTEMPTS) : 0;
     } catch {
       return 0;
     }
   });
+  const [lockUntil, setLockUntil] = useState<number>(() => {
+    try {
+      const saved = parseInt(localStorage.getItem(LOCK_UNTIL_KEY) || '0', 10);
+      return Number.isFinite(saved) && saved > Date.now() ? saved : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [remainingMs, setRemainingMs] = useState<number>(() => Math.max(0, lockUntil - Date.now()));
   const [error, setError] = useState<boolean>(false);
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
-  const isLockedOut = attemptsUsed >= MAX_ATTEMPTS;
-  const remainingAttempts = Math.max(0, MAX_ATTEMPTS - attemptsUsed);
+  const isLockedOut = lockUntil > Date.now();
+  const attemptsLeft = Math.max(0, MAX_ATTEMPTS - attemptsUsed);
 
   useEffect(() => {
     if (!isLockedOut) {
       inputRefs.current[0]?.focus();
+      return;
     }
-  }, [isLockedOut]);
+
+    const tick = () => {
+      const left = lockUntil - Date.now();
+      if (left <= 0) {
+        setLockUntil(0);
+        setRemainingMs(0);
+        setAttemptsUsed(0);
+        try {
+          localStorage.removeItem(LOCK_UNTIL_KEY);
+          localStorage.removeItem(ATTEMPTS_KEY);
+        } catch {}
+        setTimeout(() => inputRefs.current[0]?.focus(), 50);
+      } else {
+        setRemainingMs(left);
+      }
+    };
+
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [isLockedOut, lockUntil]);
 
   const submitPin = (nextDigits: string[]) => {
     if (isLockedOut) return;
@@ -41,6 +86,7 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
       setError(false);
       try {
         localStorage.removeItem(ATTEMPTS_KEY);
+        localStorage.removeItem(LOCK_UNTIL_KEY);
       } catch {}
       onUnlock();
     } else {
@@ -49,6 +95,16 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
       try {
         localStorage.setItem(ATTEMPTS_KEY, String(nextAttempts));
       } catch {}
+
+      if (nextAttempts >= MAX_ATTEMPTS) {
+        const until = Date.now() + LOCKOUT_MS;
+        setLockUntil(until);
+        setRemainingMs(LOCKOUT_MS);
+        try {
+          localStorage.setItem(LOCK_UNTIL_KEY, String(until));
+        } catch {}
+      }
+
       setError(true);
       setTimeout(() => {
         setDigits(['', '', '', '']);
@@ -133,10 +189,12 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
         </div>
 
         <h1 className="text-2xl font-semibold tracking-tight text-white">
-          Enter Access PIN
+          {isLockedOut ? 'Too Many Attempts' : 'Enter Access PIN'}
         </h1>
         <p className="text-xs text-zinc-400 mt-1.5">
-          Enter the 4-digit PIN to unlock Beyonder.
+          {isLockedOut
+            ? `Try again in ${formatCountdown(remainingMs)}`
+            : 'Enter the 4-digit PIN to unlock Beyonder.'}
         </p>
 
         {/* 4 Glass PIN Boxes */}
@@ -164,6 +222,19 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
               }`}
             />
           ))}
+        </div>
+
+        <div className="h-5 mt-4">
+          {isLockedOut ? (
+            <p className="text-xs text-rose-400 font-medium">
+              Locked for 5 minutes • {formatCountdown(remainingMs)} left
+            </p>
+          ) : (
+            <p className={`text-xs font-medium ${error || attemptsUsed > 0 ? 'text-rose-400' : 'text-zinc-400'}`}>
+              {error ? 'Incorrect PIN • ' : ''}
+              {attemptsLeft} {attemptsLeft === 1 ? 'attempt' : 'attempts'} left
+            </p>
+          )}
         </div>
       </motion.div>
     </div>
