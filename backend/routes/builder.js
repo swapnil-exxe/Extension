@@ -54,49 +54,45 @@ const BROWSER_DEFS = {
     storeUrl: 'https://microsoftedge.microsoft.com/addons/detail/bgcclghofegdfifebekhcnnkajoobddf',
     storeButtonLabel: 'Get from Edge Add-ons',
     installSteps: [
-      'Unzip the downloaded package folder.',
-      'Open edge://extensions in Microsoft Edge.',
-      'Enable "Developer mode" and click "Load unpacked".',
-      'Select the unzipped folder (or install directly from Edge Add-ons).'
+      'Unzip the downloaded .zip file to create the extension folder.',
+      'Open edge://extensions in Microsoft Edge and turn "Developer mode" ON.',
+      'Click "Load unpacked" and select the extracted FOLDER (containing manifest.json).'
     ]
   },
   chrome: {
     id: 'chrome',
     name: 'Google Chrome',
     installSteps: [
-      'Unzip the downloaded extension package.',
-      'Open chrome://extensions in Google Chrome.',
-      'Toggle "Developer mode" ON in the top-right corner.',
-      'Click "Load unpacked" and select the extracted folder.'
+      'Unzip the downloaded .zip file to create the extension folder.',
+      'Open chrome://extensions in Google Chrome and turn "Developer mode" ON (top-right).',
+      'Click "Load unpacked" and select the extracted FOLDER (not the .zip file).'
     ]
   },
   brave: {
     id: 'brave',
     name: 'Brave',
     installSteps: [
-      'Unzip the downloaded extension package.',
-      'Open brave://extensions in Brave Browser.',
-      'Enable "Developer mode" in the top-right corner.',
-      'Click "Load unpacked" and select the extracted folder.'
+      'Unzip the downloaded .zip file to create the extension folder.',
+      'Open brave://extensions in Brave Browser and turn "Developer mode" ON.',
+      'Click "Load unpacked" and select the extracted FOLDER (containing manifest.json).'
     ]
   },
   opera: {
     id: 'opera',
     name: 'Opera',
     installSteps: [
-      'Unzip the downloaded extension package.',
-      'Open opera://extensions in Opera.',
-      'Toggle "Developer mode" ON and click "Load unpacked".',
-      'Select the extracted folder.'
+      'Unzip the downloaded .zip file to create the extension folder.',
+      'Open opera://extensions in Opera and turn "Developer mode" ON.',
+      'Click "Load unpacked" and select the extracted FOLDER (containing manifest.json).'
     ]
   },
   firefox: {
     id: 'firefox',
     name: 'Mozilla Firefox',
     installSteps: [
-      'Unzip the downloaded Firefox package.',
-      'Open about:debugging#/runtime/this-firefox in Firefox.',
-      'Click "Load Temporary Add-on..." and select manifest.json.'
+      'Unzip the downloaded .zip file.',
+      'Open about:debugging#/runtime/this-firefox in Firefox and click "Load Temporary Add-on...".',
+      'Open the unzipped folder and select the "manifest.json" FILE (Firefox selects the file, not the folder).'
     ],
     signingNotice: 'Permanent Firefox installation requires signing on addons.mozilla.org (AMO).'
   },
@@ -104,9 +100,9 @@ const BROWSER_DEFS = {
     id: 'safari',
     name: 'Safari',
     installSteps: [
-      'Unzip the downloaded Safari Web Extension bundle on macOS.',
-      'Run: xcrun safari-web-extension-converter <folder> in Terminal.',
-      'Build & sign in Xcode, then enable in Safari -> Settings -> Extensions.'
+      'Unzip the downloaded .zip file on macOS.',
+      'Run in Terminal: xcrun safari-web-extension-converter <extracted-folder>',
+      'Build & sign the Xcode app, then enable it in Safari -> Settings -> Extensions.'
     ],
     signingNotice: 'Apple Safari requires signing the extension inside an Xcode app bundle.'
   }
@@ -273,126 +269,6 @@ router.get('/download/:buildId', (req, res) => {
   res.setHeader('Content-Disposition', `attachment; filename="${pkg.fileName}"`);
   res.setHeader('Content-Length', String(pkg.zipBuffer.length));
   res.send(pkg.zipBuffer);
-});
-
-router.get('/installer/:platform', (req, res) => {
-  const platform = String(req.params.platform || '').toLowerCase();
-  const installerSrcDir = path.resolve(__dirname, '../../installer/src');
-  const requiredFiles = [
-    'browser-detector.mjs',
-    'package-verifier.mjs',
-    'installer-engine.mjs',
-    'local-agent.mjs'
-  ];
-
-  for (const f of requiredFiles) {
-    if (!fs.existsSync(path.join(installerSrcDir, f))) {
-      return res.status(404).json({ ok: false, error: `Installer module missing: ${f}` });
-    }
-  }
-
-  const fileContents = Object.fromEntries(
-    requiredFiles.map((f) => [f, fs.readFileSync(path.join(installerSrcDir, f), 'utf8')])
-  );
-
-  if (platform === 'macos') {
-    const b64 = (name) => Buffer.from(fileContents[name], 'utf8').toString('base64');
-    const script = `#!/bin/bash
-set -e
-
-echo "=================================================="
-echo "  Ad Blocker San — macOS Desktop Installer v1.0.3"
-echo "=================================================="
-echo ""
-
-INSTALL_HOME="$HOME/.adblockersan-installer"
-mkdir -p "$INSTALL_HOME"
-
-cat << 'EOF_BD' | base64 -d > "$INSTALL_HOME/browser-detector.mjs"
-${b64('browser-detector.mjs')}
-EOF_BD
-
-cat << 'EOF_PV' | base64 -d > "$INSTALL_HOME/package-verifier.mjs"
-${b64('package-verifier.mjs')}
-EOF_PV
-
-cat << 'EOF_IE' | base64 -d > "$INSTALL_HOME/installer-engine.mjs"
-${b64('installer-engine.mjs')}
-EOF_IE
-
-cat << 'EOF_LA' | base64 -d > "$INSTALL_HOME/local-agent.mjs"
-${b64('local-agent.mjs')}
-EOF_LA
-
-NODE_BIN=""
-for candidate in \\
-  "$(command -v node 2>/dev/null)" \\
-  "/opt/homebrew/bin/node" \\
-  "/usr/local/bin/node" \\
-  "$HOME/.nvm/versions/node/"*/bin/node; do
-  if [ -n "$candidate" ] && [ -x "$candidate" ]; then
-    NODE_BIN="$candidate"
-  fi
-done
-
-if [ -z "$NODE_BIN" ]; then
-  echo "Error: Node.js is required to run the local installer agent."
-  echo "Install Node.js from https://nodejs.org or via Homebrew: brew install node"
-  exit 1
-fi
-
-echo "Detecting installed browsers on macOS..."
-for app in \\
-  "/Applications/Google Chrome.app" \\
-  "/Applications/Microsoft Edge.app" \\
-  "/Applications/Brave Browser.app" \\
-  "/Applications/Opera.app" \\
-  "/Applications/Firefox.app" \\
-  "/Applications/Safari.app"; do
-  if [ -d "$app" ]; then
-    echo "  [FOUND] $app"
-  fi
-done
-
-echo ""
-echo "Starting Ad Blocker San Desktop Installer agent on http://127.0.0.1:47821..."
-echo "Return to the website and click Refresh -> Install Automatically."
-echo "Keep this window open during installation."
-echo ""
-
-exec "$NODE_BIN" "$INSTALL_HOME/local-agent.mjs"
-`;
-    res.setHeader('Content-Type', 'application/x-sh');
-    res.setHeader('Content-Disposition', 'attachment; filename="AdBlockerSan-Installer.command"');
-    return res.send(script);
-  }
-
-  if (platform === 'windows') {
-    const b64 = (name) => Buffer.from(fileContents[name], 'utf8').toString('base64');
-    const psScript = `# Ad Blocker San — Self-Contained Windows Desktop Installer v1.0.3
-$ErrorActionPreference = "Stop"
-Write-Host "==================================================" -ForegroundColor Cyan
-Write-Host "  Ad Blocker San - Windows Desktop Installer v1.0.3" -ForegroundColor Cyan
-Write-Host "==================================================" -ForegroundColor Cyan
-
-$installHome = Join-Path $env:LOCALAPPDATA "AdBlockerSan\\installer"
-New-Item -ItemType Directory -Force -Path $installHome | Out-Null
-
-[System.IO.File]::WriteAllBytes((Join-Path $installHome "browser-detector.mjs"), [System.Convert]::FromBase64String("${b64('browser-detector.mjs')}"))
-[System.IO.File]::WriteAllBytes((Join-Path $installHome "package-verifier.mjs"), [System.Convert]::FromBase64String("${b64('package-verifier.mjs')}"))
-[System.IO.File]::WriteAllBytes((Join-Path $installHome "installer-engine.mjs"), [System.Convert]::FromBase64String("${b64('installer-engine.mjs')}"))
-[System.IO.File]::WriteAllBytes((Join-Path $installHome "local-agent.mjs"), [System.Convert]::FromBase64String("${b64('local-agent.mjs')}"))
-
-Write-Host "\`nStarting local Desktop Installer agent on http://127.0.0.1:47821..."
-Write-Host "Return to the website and click Refresh -> Install Automatically.\`n"
-node (Join-Path $installHome "local-agent.mjs")
-`;
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="AdBlockerSan-Installer.ps1"');
-    return res.send(psScript);
-  }
-
-  return res.status(400).json({ ok: false, error: 'Unsupported installer platform' });
 });
 
 export default router;
