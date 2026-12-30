@@ -11,6 +11,7 @@ import { getPresetIconSrc, NAME_SUGGESTIONS, PRESET_ICONS } from './data/icons';
 import { BrowserId, BrowserLogo } from './components/BrowserLogos';
 import { ExtensionIconRenderer, ExtensionPreview } from './components/ExtensionPreview';
 import { InstallModal } from './components/InstallModal';
+import { PinGate } from './components/PinGate';
 import { ProcessedUploadIcon, processUploadedIconFile } from './utils/imageCropper';
 
 const BROWSER_NAMES: Record<BrowserId, string> = {
@@ -33,8 +34,32 @@ function detectCurrentBrowser(): BrowserId {
 }
 
 const SESSION_KEY = 'beyonder_studio_state_v3';
+const PIN_UNLOCK_KEY = 'beyonder_pin_unlocked_v1';
 
 export default function App() {
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(PIN_UNLOCK_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleUnlock = () => {
+    try {
+      sessionStorage.setItem(PIN_UNLOCK_KEY, 'true');
+    } catch {}
+    setIsUnlocked(true);
+  };
+
+  if (!isUnlocked) {
+    return <PinGate onUnlock={handleUnlock} />;
+  }
+
+  return <UnlockedStudio />;
+}
+
+function UnlockedStudio() {
   const detectedBrowser = useMemo(() => detectCurrentBrowser(), []);
 
   const [extensionName, setExtensionName] = useState<string>(() => {
