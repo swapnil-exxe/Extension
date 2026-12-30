@@ -5,7 +5,7 @@ export interface BrowserStoreWorkflow {
   name: string;
   buttonLabel: string;
   storeName: string;
-  storeUrl: string;
+  storeUrl: string | null;
   isListingLive: boolean;
   compatibilityStatus: string;
   note: string;
@@ -19,57 +19,57 @@ export const BROWSER_STORES: Record<BrowserId, BrowserStoreWorkflow> = {
     storeName: 'Microsoft Edge Add-ons',
     storeUrl: 'https://microsoftedge.microsoft.com/addons/detail/bgcclghofegdfifebekhcnnkajoobddf',
     isListingLive: true,
-    compatibilityStatus: 'Compatible • Official Edge Add-ons Listing Live',
-    note: 'Clicking Add to Microsoft Edge opens the official Edge Add-ons Store listing. Click "Get" in Edge to complete installation.'
+    compatibilityStatus: 'Published • Official Edge Add-ons Listing Live',
+    note: 'Clicking Add to Microsoft Edge opens the official Ad Blocker San listing on Microsoft Edge Add-ons. Click "Get" in Edge to install.'
   },
   chrome: {
     id: 'chrome',
     name: 'Google Chrome',
     buttonLabel: 'Add to Google Chrome',
     storeName: 'Chrome Web Store',
-    storeUrl: 'https://chromewebstore.google.com/',
+    storeUrl: null,
     isListingLive: false,
-    compatibilityStatus: 'Compatible • Chrome Web Store Workflow',
-    note: 'Opens the Chrome Web Store distribution portal. Store listing submission is pending; use Custom Build if you need a personalised package today.'
+    compatibilityStatus: 'Publication Required • Chrome Web Store',
+    note: 'A Chrome Web Store listing for Ad Blocker San has not been published yet. Store publication is required for one-click Chrome Web Store installation, or you can use Custom Build.'
   },
   brave: {
     id: 'brave',
     name: 'Brave',
     buttonLabel: 'Add to Brave',
-    storeName: 'Chrome Web Store (Brave Compatible)',
-    storeUrl: 'https://chromewebstore.google.com/',
+    storeName: 'Chrome Web Store',
+    storeUrl: null,
     isListingLive: false,
-    compatibilityStatus: 'Compatible • Chromium Store Workflow',
-    note: 'Brave installs extensions directly from the Chrome Web Store. Store listing submission is pending; Custom Build is also available.'
+    compatibilityStatus: 'Publication Required • Chrome Web Store',
+    note: 'Brave installs store extensions via the Chrome Web Store. Publication to the Chrome Web Store is required for one-click store installation, or you can use Custom Build.'
   },
   firefox: {
     id: 'firefox',
     name: 'Mozilla Firefox',
     buttonLabel: 'Add to Mozilla Firefox',
     storeName: 'Mozilla Add-ons (AMO)',
-    storeUrl: 'https://addons.mozilla.org/',
+    storeUrl: null,
     isListingLive: false,
-    compatibilityStatus: 'Compatible • Signed XPI Distribution',
-    note: 'Firefox requires signed XPI packages via addons.mozilla.org (AMO). Use Custom Build for temporary testing via about:debugging.'
+    compatibilityStatus: 'Publication Required • Mozilla Add-ons (AMO)',
+    note: 'A signed Mozilla Add-ons (AMO) listing for Ad Blocker San has not been published yet. AMO publication and signing are required for one-click Firefox installation.'
   },
   opera: {
     id: 'opera',
     name: 'Opera',
     buttonLabel: 'Add to Opera',
     storeName: 'Opera Add-ons',
-    storeUrl: 'https://addons.opera.com/',
+    storeUrl: null,
     isListingLive: false,
-    compatibilityStatus: 'Compatible • Opera Add-ons Workflow',
-    note: 'Opens Opera Add-ons distribution. Personalised name/icon builds are available under Custom Build.'
+    compatibilityStatus: 'Publication Required • Opera Add-ons',
+    note: 'An Opera Add-ons listing for Ad Blocker San has not been published yet. Store publication is required for one-click Opera installation.'
   },
   safari: {
     id: 'safari',
     name: 'Safari',
     buttonLabel: 'Add to Safari',
     storeName: 'Mac App Store & Safari Extensions',
-    storeUrl: 'https://apps.apple.com/',
+    storeUrl: null,
     isListingLive: false,
-    compatibilityStatus: 'macOS / iOS • Apple Signing Required',
-    note: 'Safari extensions must be signed in an Xcode app bundle and distributed via the App Store. Use Custom Build to export the Safari bundle.'
+    compatibilityStatus: 'Publication & Signing Required • Apple App Store',
+    note: 'Safari extensions require an Apple-signed Xcode app bundle published on the Mac App Store. Store publication is required for one-click Safari installation.'
   }
 };

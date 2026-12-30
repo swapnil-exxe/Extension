@@ -71,6 +71,7 @@ export const InstallModal: React.FC<InstallModalProps> = ({
   }, [isOpen, browserId]);
 
   const handleQuickInstall = () => {
+    if (!store.isListingLive || !store.storeUrl) return;
     window.open(store.storeUrl, '_blank', 'noopener,noreferrer');
     setInstallStage('store_opened');
   };
@@ -197,8 +198,25 @@ export const InstallModal: React.FC<InstallModalProps> = ({
                   {store.note}
                 </p>
 
-                {/* Primary One-Click Store Install Button */}
-                {installStage === 'confirmed' ? (
+                {/* Primary One-Click Store Install Button (only active when published listing exists) */}
+                {!store.isListingLive || !store.storeUrl ? (
+                  <div className="rounded-2xl bg-amber-500/10 border border-amber-400/25 p-5 space-y-3">
+                    <p className="text-sm font-semibold text-amber-200">
+                      Store Publication Required for {store.name}
+                    </p>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      One-click store installation is currently live for{' '}
+                      <strong className="text-white">Microsoft Edge</strong>. {store.name} requires publishing to {store.storeName} first.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setMode('custom')}
+                      className="w-full py-2.5 px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition"
+                    >
+                      Use Optional Custom Build Instead
+                    </button>
+                  </div>
+                ) : installStage === 'confirmed' ? (
                   <div className="rounded-2xl bg-emerald-500/15 border border-emerald-400/30 p-5 text-center space-y-2">
                     <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
                     <p className="text-base font-semibold text-white">
@@ -225,13 +243,14 @@ export const InstallModal: React.FC<InstallModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-zinc-400">Installation Status</span>
                     <span className="font-medium text-white">
-                      {installStage === 'ready' && `Ready for ${store.storeName}`}
-                      {installStage === 'store_opened' && 'Store opened — confirm in browser'}
-                      {installStage === 'confirmed' && 'Confirmed'}
+                      {!store.isListingLive && `Publication required (${store.storeName})`}
+                      {store.isListingLive && installStage === 'ready' && `Ready for ${store.storeName}`}
+                      {store.isListingLive && installStage === 'store_opened' && 'Store opened — confirm in browser'}
+                      {store.isListingLive && installStage === 'confirmed' && 'Confirmed'}
                     </span>
                   </div>
 
-                  {installStage === 'store_opened' && (
+                  {store.isListingLive && installStage === 'store_opened' && (
                     <button
                       type="button"
                       onClick={() => setInstallStage('confirmed')}
