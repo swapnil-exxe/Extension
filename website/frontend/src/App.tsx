@@ -4,11 +4,10 @@ import {
   ArrowRight,
   RotateCcw,
   Shuffle,
-  Sparkles,
   Trash2,
   Upload
 } from 'lucide-react';
-import { NAME_SUGGESTIONS, PRESET_ICONS, svgToDataUrl } from './data/icons';
+import { getPresetIconSrc, NAME_SUGGESTIONS, PRESET_ICONS } from './data/icons';
 import { BrowserId, BrowserLogo } from './components/BrowserLogos';
 import { ExtensionIconRenderer, ExtensionPreview } from './components/ExtensionPreview';
 import { InstallModal } from './components/InstallModal';
@@ -33,7 +32,7 @@ function detectCurrentBrowser(): BrowserId {
   return 'chrome';
 }
 
-const SESSION_KEY = 'adblockersan_studio_state_v2';
+const SESSION_KEY = 'beyonder_studio_state_v3';
 
 export default function App() {
   const detectedBrowser = useMemo(() => detectCurrentBrowser(), []);
@@ -41,9 +40,9 @@ export default function App() {
   const [extensionName, setExtensionName] = useState<string>(() => {
     try {
       const saved = sessionStorage.getItem(SESSION_KEY);
-      if (saved) return JSON.parse(saved).extensionName || 'Ad Blocker San';
+      if (saved) return JSON.parse(saved).extensionName || 'Beyonder';
     } catch {}
-    return 'Ad Blocker San';
+    return 'Beyonder';
   });
 
   const [selectedIconId, setSelectedIconId] = useState<string>(() => {
@@ -96,7 +95,7 @@ export default function App() {
   };
 
   const handleResetDefault = () => {
-    setExtensionName('Ad Blocker San');
+    setExtensionName('Beyonder');
     setSelectedIconId(PRESET_ICONS[0].id);
     setUploadedIcon(null);
     setUploadError(null);
@@ -133,12 +132,13 @@ export default function App() {
           <a href="#" className="flex items-center gap-2.5 font-semibold text-sm tracking-tight text-white">
             <ExtensionIconRenderer
               iconSvg={activePresetIcon.svg}
+              iconImageUrl={activePresetIcon.imageUrl}
               uploadedIconUrl={uploadedIcon?.preview128}
               sizeClass="w-7 h-7"
               roundedClass="rounded-lg"
             />
             <span className="truncate max-w-[140px] sm:max-w-none">
-              {extensionName.trim() || 'Ad Blocker San'}
+              {extensionName.trim() || 'Beyonder'}
             </span>
           </a>
 
@@ -162,7 +162,7 @@ export default function App() {
         </nav>
       </header>
 
-      {/* HERO SECTION WITH IMMEDIATE TOP ADD TO BROWSER */}
+      {/* HERO SECTION */}
       <section className="relative min-h-[82vh] flex flex-col items-center justify-center px-6 pt-28 pb-12 text-center">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
@@ -170,11 +170,6 @@ export default function App() {
           transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
           className="max-w-4xl mx-auto"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full liquid-glass-subtle text-xs font-medium text-zinc-200 mb-7">
-            <BrowserLogo id={selectedBrowser} className="w-4 h-4" />
-            <span>Detected: {activeBrowserName} • Ready to Install</span>
-          </div>
-
           <h1 className="text-5xl sm:text-7xl md:text-8xl font-semibold tracking-tight leading-[1.04] text-white">
             Your Browser.
             <br />
@@ -182,12 +177,20 @@ export default function App() {
           </h1>
 
           <p className="mt-6 text-xl sm:text-2xl text-zinc-200 font-normal max-w-2xl mx-auto leading-relaxed">
-            One powerful extension. Customised by you. Made for {activeBrowserName}.
+            Scan on-screen questions, capture answers in seconds, and run 100% offline with local AI models or cloud AI.
           </p>
 
-          <p className="mt-3 text-sm sm:text-base text-zinc-400 max-w-xl mx-auto">
-            Choose your name, pick an icon or upload any photo from your device, and add it in seconds.
-          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 text-xs text-zinc-300">
+            <span className="px-3.5 py-1.5 rounded-full liquid-glass-subtle">
+              Instant Question &amp; Screenshot Scan
+            </span>
+            <span className="px-3.5 py-1.5 rounded-full liquid-glass-subtle">
+              Offline Local AI (Ollama)
+            </span>
+            <span className="px-3.5 py-1.5 rounded-full liquid-glass-subtle">
+              Custom Name &amp; Icon
+            </span>
+          </div>
 
           <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
@@ -203,10 +206,9 @@ export default function App() {
 
             <a
               href="#studio"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full liquid-glass-subtle text-white font-medium text-sm sm:text-base hover:bg-white/10 transition"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-full liquid-glass-subtle text-white font-medium text-sm sm:text-base hover:bg-white/10 transition"
             >
-              <Sparkles className="w-4 h-4 text-sky-400" />
-              <span>Customise Name & Icon</span>
+              <span>Customise Name &amp; Icon</span>
             </a>
           </div>
         </motion.div>
@@ -323,7 +325,7 @@ export default function App() {
                       }`}
                     >
                       <img
-                        src={svgToDataUrl(icon.svg)}
+                        src={getPresetIconSrc(icon)}
                         alt={icon.name}
                         className="w-12 h-12 rounded-xl object-cover shadow"
                       />
@@ -418,6 +420,7 @@ export default function App() {
             <ExtensionPreview
               extensionName={extensionName}
               iconSvg={activePresetIcon.svg}
+              iconImageUrl={activePresetIcon.imageUrl}
               uploadedIconUrl={uploadedIcon?.preview128}
               browserId={selectedBrowser}
               browserName={activeBrowserName}
@@ -467,6 +470,7 @@ export default function App() {
         extensionName={extensionName}
         iconId={selectedIconId}
         iconSvg={activePresetIcon.svg}
+        iconImageUrl={activePresetIcon.imageUrl}
         uploadedIconUrl={uploadedIcon?.preview128}
         onClose={() => setIsInstallOpen(false)}
       />

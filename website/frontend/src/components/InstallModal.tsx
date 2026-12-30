@@ -35,6 +35,7 @@ interface InstallModalProps {
   extensionName: string;
   iconId: string;
   iconSvg?: string;
+  iconImageUrl?: string;
   uploadedIconUrl?: string | null;
   onClose: () => void;
 }
@@ -45,10 +46,11 @@ export const InstallModal: React.FC<InstallModalProps> = ({
   extensionName,
   iconId,
   iconSvg,
+  iconImageUrl,
   uploadedIconUrl,
   onClose
 }) => {
-  const displayName = extensionName.trim() || 'Ad Blocker San';
+  const displayName = extensionName.trim() || 'Beyonder';
   const [isBuilding, setIsBuilding] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
   const [result, setResult] = useState<BuildResponse | null>(null);
@@ -135,6 +137,7 @@ export const InstallModal: React.FC<InstallModalProps> = ({
               <div className="relative flex-shrink-0">
                 <ExtensionIconRenderer
                   iconSvg={iconSvg}
+                  iconImageUrl={iconImageUrl}
                   uploadedIconUrl={uploadedIconUrl}
                   sizeClass="w-16 h-16"
                   roundedClass="rounded-2xl"

@@ -153,8 +153,24 @@ async function generateIcons(iconType, iconId, uploadedImageBase64) {
     return { icon16, icon32, icon48, icon128 };
   }
 
-  const preset = STUDIO_ICONS.find((i) => i.id === iconId) || STUDIO_ICONS[0];
-  const svgBuf = Buffer.from(preset.svg, 'utf8');
+  const preset = STUDIO_ICONS.find((i) => i.id === iconId);
+  if (!preset && (iconId === 'beyonder-default' || !iconId)) {
+    const beyonderPngPath = path.resolve(__dirname, '../assets/beyonder-icon.png');
+    if (fs.existsSync(beyonderPngPath)) {
+      const pngBuf = fs.readFileSync(beyonderPngPath);
+      const [icon16, icon32, icon48, icon128] = await Promise.all(
+        sizes.map((s) =>
+          sharp(pngBuf)
+            .resize(s, s, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: sharp.kernel.lanczos3 })
+            .png({ compressionLevel: 9 })
+            .toBuffer()
+        )
+      );
+      return { icon16, icon32, icon48, icon128 };
+    }
+  }
+  const resolvedPreset = preset || STUDIO_ICONS[0];
+  const svgBuf = Buffer.from(resolvedPreset.svg, 'utf8');
   const [icon16, icon32, icon48, icon128] = await Promise.all(
     sizes.map((s) =>
       sharp(svgBuf, { density: 300 })
@@ -177,7 +193,7 @@ router.get('/icons', (_req, res) => {
 router.post('/build', async (req, res) => {
   try {
     const { extensionName, browser, iconType, iconId, uploadedImageBase64 } = req.body || {};
-    const cleanedName = String(extensionName || 'Ad Blocker San')
+    const cleanedName = String(extensionName || 'Beyonder')
       .replace(/[\r\n\t<>]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();

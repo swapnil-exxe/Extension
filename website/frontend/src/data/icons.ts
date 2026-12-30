@@ -1,7 +1,8 @@
 export interface PresetIcon {
   id: string;
   name: string;
-  svg: string;
+  svg?: string;
+  imageUrl?: string;
 }
 
 const makeSvg = (bg1: string, bg2: string, inner: string, id: string) =>
@@ -11,7 +12,18 @@ export function svgToDataUrl(svg: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
+export function getPresetIconSrc(icon: PresetIcon): string {
+  if (icon.imageUrl) return icon.imageUrl;
+  if (icon.svg) return svgToDataUrl(icon.svg);
+  return '/beyonder-icon.png';
+}
+
 export const PRESET_ICONS: PresetIcon[] = [
+  {
+    id: 'beyonder-default',
+    name: 'Beyonder',
+    imageUrl: '/beyonder-icon.png'
+  },
   {
     id: 'obsidian-shield',
     name: 'Shield',
@@ -33,11 +45,6 @@ export const PRESET_ICONS: PresetIcon[] = [
     svg: makeSvg('#007AFF', '#00C7BE', '<polygon points="64,22 98,42 98,86 64,106 30,86 30,42" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/><polygon points="64,42 82,53 82,75 64,86 46,75 46,53" fill="#FFFFFF"/>', '4')
   },
   {
-    id: 'crimson-aegis',
-    name: 'Aegis',
-    svg: makeSvg('#FF3B30', '#B91C1C', '<path d="M64 24L32 37v25c0 21 13.7 39.7 32 45 18.3-5.3 32-24 32-45V37L64 24z" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="5"/><rect x="48" y="59" width="32" height="10" rx="5" fill="#FFFFFF"/>', '5')
-  },
-  {
     id: 'zen-reticle',
     name: 'Focus',
     svg: makeSvg('#0D9488', '#115E59', '<circle cx="64" cy="64" r="30" fill="none" stroke="#FFFFFF" stroke-width="5"/><circle cx="64" cy="64" r="10" fill="#FFFFFF"/><path d="M64 20v14M64 94v14M20 64h14M94 64h14" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>', '6')
@@ -45,7 +52,7 @@ export const PRESET_ICONS: PresetIcon[] = [
 ];
 
 export const NAME_SUGGESTIONS = [
-  'Ad Blocker San',
+  'Beyonder',
   'Focus Mode',
   'Smart Assistant',
   'My Browser AI'

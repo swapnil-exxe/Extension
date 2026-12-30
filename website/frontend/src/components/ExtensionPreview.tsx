@@ -6,6 +6,7 @@ import { svgToDataUrl } from '../data/icons';
 interface ExtensionPreviewProps {
   extensionName: string;
   iconSvg?: string;
+  iconImageUrl?: string;
   uploadedIconUrl?: string | null;
   browserId: BrowserId;
   browserName: string;
@@ -13,16 +14,18 @@ interface ExtensionPreviewProps {
 
 export function ExtensionIconRenderer({
   iconSvg,
+  iconImageUrl,
   uploadedIconUrl,
   sizeClass = 'w-12 h-12',
   roundedClass = 'rounded-xl'
 }: {
   iconSvg?: string;
+  iconImageUrl?: string;
   uploadedIconUrl?: string | null;
   sizeClass?: string;
   roundedClass?: string;
 }) {
-  const src = uploadedIconUrl || (iconSvg ? svgToDataUrl(iconSvg) : '');
+  const src = uploadedIconUrl || iconImageUrl || (iconSvg ? svgToDataUrl(iconSvg) : '/beyonder-icon.png');
   return (
     <img
       src={src}
@@ -35,11 +38,12 @@ export function ExtensionIconRenderer({
 export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
   extensionName,
   iconSvg,
+  iconImageUrl,
   uploadedIconUrl,
   browserId,
   browserName
 }) => {
-  const displayName = extensionName.trim() || 'Ad Blocker San';
+  const displayName = extensionName.trim() || 'Beyonder';
 
   return (
     <div className="liquid-glass rounded-3xl p-6 sm:p-7 space-y-6">
@@ -67,7 +71,7 @@ export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
             https://moodle.university.edu/quiz/attempt
           </div>
           <motion.div
-            key={`${displayName}-${uploadedIconUrl || iconSvg?.slice(0, 40)}`}
+            key={`${displayName}-${uploadedIconUrl || iconImageUrl || iconSvg?.slice(0, 40)}`}
             initial={{ scale: 0.85, opacity: 0.6 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 400, damping: 24 }}
@@ -76,6 +80,7 @@ export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
           >
             <ExtensionIconRenderer
               iconSvg={iconSvg}
+              iconImageUrl={iconImageUrl}
               uploadedIconUrl={uploadedIconUrl}
               sizeClass="w-4 h-4"
               roundedClass="rounded-[4px]"
@@ -96,6 +101,7 @@ export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
             >
               <ExtensionIconRenderer
                 iconSvg={iconSvg}
+                iconImageUrl={iconImageUrl}
                 uploadedIconUrl={uploadedIconUrl}
                 sizeClass="w-14 h-14"
                 roundedClass="rounded-2xl"
@@ -134,6 +140,7 @@ export const ExtensionPreview: React.FC<ExtensionPreviewProps> = ({
                 <div key={sz.label} className="flex flex-col items-center gap-1">
                   <ExtensionIconRenderer
                     iconSvg={iconSvg}
+                    iconImageUrl={iconImageUrl}
                     uploadedIconUrl={uploadedIconUrl}
                     sizeClass={sz.cls}
                     roundedClass=""
