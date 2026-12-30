@@ -34,21 +34,11 @@ function detectCurrentBrowser(): BrowserId {
 }
 
 const SESSION_KEY = 'beyonder_studio_state_v3';
-const PIN_UNLOCK_KEY = 'beyonder_pin_unlocked_v1';
 
 export default function App() {
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem(PIN_UNLOCK_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
 
   const handleUnlock = () => {
-    try {
-      sessionStorage.setItem(PIN_UNLOCK_KEY, 'true');
-    } catch {}
     setIsUnlocked(true);
   };
 
