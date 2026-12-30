@@ -133,12 +133,10 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
         </div>
 
         <h1 className="text-2xl font-semibold tracking-tight text-white">
-          {isLockedOut ? 'Access Locked' : 'Enter Access PIN'}
+          Enter Access PIN
         </h1>
         <p className="text-xs text-zinc-400 mt-1.5">
-          {isLockedOut
-            ? 'Maximum 7 attempts exceeded.'
-            : 'Enter the 4-digit PIN to unlock Beyonder.'}
+          Enter the 4-digit PIN to unlock Beyonder.
         </p>
 
         {/* 4 Glass PIN Boxes */}
@@ -166,19 +164,6 @@ export const PinGate: React.FC<PinGateProps> = ({ onUnlock }) => {
               }`}
             />
           ))}
-        </div>
-
-        <div className="h-5 mt-4">
-          {isLockedOut ? (
-            <p className="text-xs text-rose-400 font-medium">
-              0 of 7 attempts remaining.
-            </p>
-          ) : error || attemptsUsed > 0 ? (
-            <p className="text-xs text-rose-400 font-medium">
-              {error ? 'Incorrect PIN. ' : ''}
-              {remainingAttempts} of {MAX_ATTEMPTS} attempts remaining.
-            </p>
-          ) : null}
         </div>
       </motion.div>
     </div>
