@@ -12,6 +12,9 @@ import { BrowserId, BrowserLogo } from './components/BrowserLogos';
 import { ExtensionIconRenderer, ExtensionPreview } from './components/ExtensionPreview';
 import { InstallModal } from './components/InstallModal';
 import { PinGate } from './components/PinGate';
+import { PublicHomePage } from './components/PublicHomePage';
+import { SeoLandingPage } from './components/SeoLandingPage';
+import { HOME_SEO_DATA, SEO_PAGES, SITE_URL } from './data/seoPages';
 import { ProcessedUploadIcon, processUploadedIconFile } from './utils/imageCropper';
 
 const BROWSER_NAMES: Record<BrowserId, string> = {
@@ -35,18 +38,79 @@ function detectCurrentBrowser(): BrowserId {
 
 const SESSION_KEY = 'beyonder_studio_state_v3';
 
+function normalizePathname(raw: string): string {
+  const clean = (raw || '/').replace(/\/+$/, '');
+  return clean || '/';
+}
+
+function updateDocumentMeta(pathname: string) {
+  const seoPage = SEO_PAGES[pathname];
+  const title =
+    pathname === '/studio'
+      ? 'Beyonder Extension Studio | Ad Blocker San'
+      : seoPage
+        ? seoPage.title
+        : HOME_SEO_DATA.title;
+  const desc =
+    pathname === '/studio'
+      ? 'Customise extension name, icon, and download browser packages.'
+      : seoPage
+        ? seoPage.description
+        : HOME_SEO_DATA.description;
+
+  document.title = title;
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc) metaDesc.setAttribute('content', desc);
+
+  let canonical = document.querySelector('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.setAttribute('rel', 'canonical');
+    document.head.appendChild(canonical);
+  }
+  canonical.setAttribute('href', `${SITE_URL}${pathname === '/' ? '/' : pathname}`);
+}
+
 export default function App() {
+  const [pathname, setPathname] = useState<string>(() => normalizePathname(window.location.pathname));
   const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
+
+  useEffect(() => {
+    updateDocumentMeta(pathname);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onPop = () => setPathname(normalizePathname(window.location.pathname));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const navigate = (nextPath: string) => {
+    const norm = normalizePathname(nextPath);
+    if (norm !== pathname) {
+      window.history.pushState({}, '', norm);
+      setPathname(norm);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const handleUnlock = () => {
     setIsUnlocked(true);
   };
 
-  if (!isUnlocked) {
-    return <PinGate onUnlock={handleUnlock} />;
+  if (pathname === '/studio') {
+    if (!isUnlocked) {
+      return <PinGate onUnlock={handleUnlock} />;
+    }
+    return <UnlockedStudio />;
   }
 
-  return <UnlockedStudio />;
+  const seoPage = SEO_PAGES[pathname];
+  if (seoPage) {
+    return <SeoLandingPage page={seoPage} onNavigate={navigate} />;
+  }
+
+  return <PublicHomePage onNavigate={navigate} />;
 }
 
 function UnlockedStudio() {

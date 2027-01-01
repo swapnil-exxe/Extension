@@ -17,6 +17,7 @@ import authRouter from './routes/auth.js';
 import ollamaRouter from './routes/ollama.js';
 import builderRouter from './routes/builder.js';
 import { getActiveProviderInfo } from './services/llm-provider.js';
+import { injectSeoMetadata, isKnownSpaRoute } from './services/seo-meta.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -99,10 +100,24 @@ app.use('/api/builder', builderRouter);
 
 const studioDistDir = path.resolve(__dirname, '../website/frontend/dist');
 if (fs.existsSync(studioDistDir)) {
-  app.use(express.static(studioDistDir));
+  app.use(
+    '/assets',
+    express.static(path.join(studioDistDir, 'assets'), {
+      maxAge: '365d',
+      immutable: true
+    })
+  );
+  app.use(express.static(studioDistDir, { index: false }));
+
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();
-    res.sendFile(path.join(studioDistDir, 'index.html'));
+    if (!isKnownSpaRoute(req.path)) {
+      return res.status(404).send('Not Found');
+    }
+    const indexHtml = fs.readFileSync(path.join(studioDistDir, 'index.html'), 'utf8');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(injectSeoMetadata(indexHtml, req.path));
   });
 }
 

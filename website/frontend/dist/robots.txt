@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /studio
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /studio
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /studio
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /studio
+
+Sitemap: https://extension-w1ac.onrender.com/sitemap.xml
