@@ -33,12 +33,12 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onNavigate }) =>
           >
             <img
               src="/beyonder-icon.png"
-              alt="Ad Blocker San Beyonder extension icon"
+              alt="Beyonder AI (BEYON AI) browser extension logo"
               className="w-7 h-7 rounded-lg object-cover"
               width={28}
               height={28}
             />
-            <span>Ad Blocker San</span>
+            <span>BEYON AI</span>
           </a>
 
           <div className="hidden md:flex items-center gap-5 text-xs font-medium text-zinc-300">
@@ -83,18 +83,22 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onNavigate }) =>
           >
             <img
               src="/beyonder-icon.png"
-              alt="Beyonder minimalist monochrome extension icon"
+              alt="Beyonder AI intelligent quiz and browser assistant icon"
               className="w-20 h-20 rounded-3xl mx-auto mb-7 shadow-2xl"
               width={80}
               height={80}
             />
+
+            <p className="text-xs uppercase tracking-[0.22em] text-sky-400 font-semibold mb-4">
+              BEYONDER AI • GO BEYOND. THINK SMARTER.
+            </p>
 
             <h1 className="text-4xl sm:text-6xl md:text-7xl font-semibold tracking-tight leading-[1.06] text-white">
               {HOME_SEO_DATA.h1}
             </h1>
 
             <p className="mt-6 text-lg sm:text-xl text-zinc-200 font-normal max-w-2xl mx-auto leading-relaxed">
-              Ad Blocker San (customisable as Beyonder) captures on-screen questions, extracts text with local Tesseract 5.5.5 OCR, and solves single or multiple-choice problems using offline Ollama models or cloud AI.
+              Meet Beyonder AI — an intelligent AI quiz assistant and browser extension that captures on-screen questions, extracts text with local Tesseract 5.5.5 OCR, and solves single or multiple-choice problems using offline Ollama models or cloud AI.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 text-xs text-zinc-300">
@@ -243,7 +247,7 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({ onNavigate }) =>
           <a href="/faq" onClick={(e) => handleLink(e, '/faq')} className="hover:text-white transition">FAQ</a>
         </div>
         <p className="text-center text-xs text-zinc-500">
-          Ad Blocker San (Beyonder) • Manifest V3 Browser Extension
+          Beyonder AI (BEYON AI) • Go Beyond. Think Smarter. • Manifest V3 Browser Extension
         </p>
       </footer>
     </div>

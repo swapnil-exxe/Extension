@@ -67,12 +67,19 @@ test('SEO HTTP Routes: Unique titles, descriptions, canonicals, JSON-LD, noindex
       assert.match(html, /<meta property="og:title"/);
       assert.match(html, /<meta name="twitter:card"/);
 
+      assert.match(html, /<meta name="google-site-verification" content="PdqhVcHqTWiII3E5WQgGk1t7_F5s8SJ58Ow_O3dW-uo"/);
+      assert.ok(!/ad blocker/i.test(html), `Public route ${route} must not contain "Ad Blocker" terminology`);
+      assert.match(html, /Beyonder AI|BEYON AI/, `Public route ${route} must include Beyonder AI / BEYON AI branding`);
+
       const ldMatch = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/);
       assert.ok(ldMatch, `Missing JSON-LD on ${route}`);
       const jsonLd = JSON.parse(ldMatch[1]);
       assert.equal(jsonLd['@context'], 'https://schema.org');
       assert.ok(Array.isArray(jsonLd['@graph']));
       assert.ok(!JSON.stringify(jsonLd).includes('aggregateRating'), 'Must not include fake aggregateRating');
+      const org = jsonLd['@graph'].find((n) => n['@type'] === 'Organization');
+      assert.equal(org?.name, 'Beyonder AI');
+      assert.equal(org?.alternateName, 'BEYON AI');
     }
 
     // /studio should be noindex

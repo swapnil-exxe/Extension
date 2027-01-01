@@ -28,13 +28,13 @@ export const SEO_PAGES: Record<string, SeoPageData> = {
   '/screenshot-question-solver': {
     path: '/screenshot-question-solver',
     navLabel: 'Screenshot Solver',
-    title: 'Screenshot Question Solver Browser Extension | Ad Blocker San',
+    title: 'Screenshot Question Solver AI Extension | Beyonder AI',
     description:
-      'Solve on-screen questions, math formulas, and diagrams directly from any webpage using Shift+X stealth snipping, local Tesseract OCR, and multimodal AI.',
-    h1: 'Screenshot Question Solver for Any Webpage',
-    eyebrow: 'Visual Capture & Recognition',
+      'Use Beyonder AI as a screenshot question solver AI and image question solver AI. Capture math, code, and diagrams with Shift+X, local OCR, and Vision AI.',
+    h1: 'Screenshot Question Solver AI for Any Webpage',
+    eyebrow: 'Visual Capture & AI Screenshot Answer Assistant',
     intro:
-      'Capture any quiz question, diagram, PDF snippet, or code block with Shift+X. Ad Blocker San pairs local in-memory Tesseract 5.5.5 OCR with multimodal Vision AI fallback to extract clean text and return structured answers.',
+      'Capture any quiz question, diagram, PDF snippet, or code block with Shift+X. Beyonder AI pairs local in-memory Tesseract 5.5.5 OCR with multimodal Vision AI fallback to extract clean text and return structured answers.',
     sections: [
       {
         heading: 'How Screenshot Question Solving Works',
@@ -69,13 +69,13 @@ export const SEO_PAGES: Record<string, SeoPageData> = {
   '/ai-study-assistant': {
     path: '/ai-study-assistant',
     navLabel: 'AI Study Assistant',
-    title: 'AI Study Assistant Extension for Practice Quizzes | Ad Blocker San',
+    title: 'AI Quiz Assistant & MCQ Solver Extension | Beyonder AI',
     description:
-      'Zero-interference AI study assistant for Moodle, Canvas, Blackboard, and coding practice platforms with keyboard shortcuts and single or multiple-answer support.',
-    h1: 'Zero-Interference AI Study Assistant',
-    eyebrow: 'Practice & Revision Workflow',
+      'Distraction-free AI quiz assistant and AI multiple choice question solver for practice quizzes on Moodle, Canvas, Blackboard, and coding platforms.',
+    h1: 'Intelligent AI Quiz & Study Assistant',
+    eyebrow: 'AI-Powered Quiz Assistant',
     intro:
-      'Designed for distraction-free study sessions without permanent sidebars or cluttered overlays. Trigger question analysis with Shift+Z, snip visuals with Shift+X, and recall your last answer with Shift+A.',
+      'Beyonder AI (BEYON AI) is built for distraction-free study sessions without permanent sidebars or cluttered overlays. Trigger question analysis with Shift+Z, snip visuals with Shift+X, and recall your last answer with Shift+A.',
     sections: [
       {
         heading: 'Three Shortcuts for Fast Practice',
@@ -109,13 +109,13 @@ export const SEO_PAGES: Record<string, SeoPageData> = {
   '/ocr-text-extraction': {
     path: '/ocr-text-extraction',
     navLabel: 'OCR Extraction',
-    title: 'In-Memory Tesseract 5.5.5 OCR Browser Extension | Ad Blocker San',
+    title: 'OCR Question Solver & Text Extraction | Beyonder AI',
     description:
-      'Extract text from screenshots, dark-mode interfaces, tables, and multi-column layouts using local Tesseract 5.5.5 TSV parsing and Chrome Native Messaging.',
-    h1: 'Local Tesseract 5.5.5 OCR & Reading-Order Reconstruction',
+      'In-memory Tesseract 5.5.5 OCR question solver with TSV reading-order reconstruction, dark-mode inversion, and Vision fallback in the Beyonder AI extension.',
+    h1: 'OCR Question Solver with Local Tesseract 5.5.5',
     eyebrow: 'On-Device Text Extraction',
     intro:
-      'Ad Blocker San connects to a local Chrome Native Messaging host to run Tesseract 5.5.5 strictly in memory via stdin/stdout—delivering TSV word coordinates, confidence scoring, and multi-column formatting without temporary disk files.',
+      'Beyonder AI connects to a local Chrome Native Messaging host to run Tesseract 5.5.5 strictly in memory via stdin/stdout—delivering TSV word coordinates, confidence scoring, and multi-column formatting without temporary disk files.',
     sections: [
       {
         heading: 'Adaptive Multi-Pass OCR Pipeline',
@@ -150,13 +150,13 @@ export const SEO_PAGES: Record<string, SeoPageData> = {
   '/supported-browsers': {
     path: '/supported-browsers',
     navLabel: 'Browsers',
-    title: 'Supported Browsers — Chrome, Edge, Brave, Firefox, Opera & Safari | Ad Blocker San',
+    title: 'Supported Browsers for Beyonder AI Extension | BEYON AI',
     description:
-      'Check compatibility and distribution status for Ad Blocker San across Google Chrome, Microsoft Edge, Brave, Opera, Mozilla Firefox, and Apple Safari.',
-    h1: 'Supported Browsers & Compatibility',
-    eyebrow: 'Cross-Browser Architecture',
+      'Check compatibility for the Beyonder AI browser AI extension across Google Chrome, Microsoft Edge, Brave, Opera, Mozilla Firefox, and Apple Safari.',
+    h1: 'Supported Browsers for Beyonder AI',
+    eyebrow: 'Cross-Browser AI Extension',
     intro:
-      'Built on Manifest V3 standards with modular packaging for Chromium, Gecko, and WebKit browsers. Below is the exact compatibility and distribution status for every supported browser.',
+      'Built on Manifest V3 standards with modular packaging for Chromium, Gecko, and WebKit browsers. Review the exact compatibility and distribution status for the Beyonder AI extension across every supported browser.',
     sections: [
       {
         heading: 'Chromium Browsers (Chrome, Edge, Brave, Opera)',
@@ -189,13 +189,13 @@ export const SEO_PAGES: Record<string, SeoPageData> = {
   '/installation-guide': {
     path: '/installation-guide',
     navLabel: 'Install Guide',
-    title: 'How to Install Ad Blocker San on Chrome, Edge, Firefox & Safari',
+    title: 'How to Install Beyonder AI Browser Extension | BEYON AI',
     description:
-      'Clear step-by-step instructions for installing Ad Blocker San via the Microsoft Edge Add-ons Store or custom unpacked packages in Chrome, Brave, Opera, and Firefox.',
-    h1: 'Browser Extension Installation Guide',
+      'Step-by-step installation guide for Beyonder AI on Microsoft Edge, Google Chrome, Brave, Opera, Mozilla Firefox, and Apple Safari.',
+    h1: 'Beyonder AI Extension Installation Guide',
     eyebrow: 'Setup Instructions',
     intro:
-      'Follow the exact steps for your browser below. Chromium browsers load the extracted folder, while Firefox selects the manifest.json file directly.',
+      'Follow the exact steps for your browser below to install Beyonder AI. Chromium browsers load the extracted folder, while Firefox selects the manifest.json file directly.',
     sections: [
       {
         heading: 'Google Chrome, Edge, Brave & Opera',
@@ -234,13 +234,13 @@ export const SEO_PAGES: Record<string, SeoPageData> = {
   '/local-vs-cloud-ai': {
     path: '/local-vs-cloud-ai',
     navLabel: 'Local vs Cloud AI',
-    title: 'Local AI Models (Ollama) vs Cloud AI (Gemini & OpenAI) | Ad Blocker San',
+    title: 'Local Ollama vs Cloud Gemini & OpenAI | Beyonder AI',
     description:
-      'Compare 100% offline local Ollama models (gemma3, llama3.2, llava) with cloud Gemini and OpenAI APIs, including automatic cloud-to-Ollama failover.',
-    h1: 'Local AI Models vs Cloud AI Providers',
-    eyebrow: 'Flexible AI Architecture',
+      'Compare offline Ollama models with cloud Gemini and OpenAI in Beyonder AI, including automatic cloud-to-Ollama failover.',
+    h1: 'Local Ollama vs Cloud AI in Beyonder AI',
+    eyebrow: 'Flexible AI Provider Architecture',
     intro:
-      'Choose complete offline privacy with local Ollama models, high-speed cloud reasoning with Google Gemini or OpenAI, or combine both with automatic cloud-to-Ollama failover.',
+      'Choose complete offline privacy with local Ollama models, high-speed cloud reasoning with Google Gemini or OpenAI, or combine both with automatic cloud-to-Ollama failover inside Beyonder AI.',
     sections: [
       {
         heading: 'Local Offline AI with Ollama',
@@ -274,17 +274,17 @@ export const SEO_PAGES: Record<string, SeoPageData> = {
   '/faq': {
     path: '/faq',
     navLabel: 'FAQ',
-    title: 'Frequently Asked Questions | Ad Blocker San & Beyonder',
+    title: 'Beyonder AI FAQ — Shortcuts, OCR & Providers | BEYON AI',
     description:
-      'Answers to common questions about Ad Blocker San (Beyonder), Shift+Z/Shift+X/Shift+A shortcuts, Tesseract OCR, Ollama offline mode, and browser installation.',
-    h1: 'Frequently Asked Questions',
+      'Answers to common questions about Beyonder AI (BEYON AI), Shift+Z, Shift+X, Shift+A shortcuts, OCR question solving, Ollama offline mode, and setup.',
+    h1: 'Beyonder AI Frequently Asked Questions',
     eyebrow: 'Documentation & Support',
     intro:
-      'Everything you need to know about privacy, shortcuts, local OCR, AI providers, and browser packaging.',
+      'Everything you need to know about Beyonder AI (BEYON AI), privacy, keyboard shortcuts, local OCR, AI providers, and browser packaging.',
     sections: [
       {
         heading: 'Privacy, Security & Offline Operation',
-        body: 'The extension processes DOM questions, local screenshots, and Ollama inference directly on your machine unless you explicitly configure a cloud API provider.'
+        body: 'Beyonder AI processes DOM questions, local screenshots, and Ollama inference directly on your machine unless you explicitly configure a cloud API provider.'
       },
       {
         heading: 'Shortcuts & Multiple-Answer Support',
@@ -293,8 +293,8 @@ export const SEO_PAGES: Record<string, SeoPageData> = {
     ],
     faqs: [
       {
-        question: 'What is the difference between Ad Blocker San and Beyonder?',
-        answer: 'Ad Blocker San is the published extension identity; Beyonder is the customisable default identity available in the Extension Studio.'
+        question: 'What is Beyonder AI (BEYON AI)?',
+        answer: 'Beyonder AI — also styled BEYON AI — is an intelligent AI quiz assistant and browser extension for screenshot question solving, OCR text extraction, and multi-provider AI reasoning. Go Beyond. Think Smarter.'
       },
       {
         question: 'Does it support multiple-correct questions?',
@@ -317,10 +317,10 @@ export const SEO_PAGES: Record<string, SeoPageData> = {
 };
 
 export const HOME_SEO_DATA = {
-  title: 'Ad Blocker San (Beyonder) — AI Browser Extension for Screenshot Question Solving',
+  title: 'Beyonder AI – Intelligent AI Quiz & Browser Assistant',
   description:
-    'AI browser extension for screenshot-based question solving, local Tesseract 5.5.5 OCR, and offline Ollama or cloud Gemini/OpenAI reasoning across Chrome, Edge, Brave, Firefox, and Safari.',
-  h1: 'AI Browser Extension for Screenshot-Based Question Solving',
+    'Meet Beyonder AI, an intelligent browser extension for AI-powered question solving, screenshot analysis, OCR text extraction and smarter quiz practice.',
+  h1: 'Go Beyond. Think Smarter with AI.',
   faqs: [
     {
       question: 'How does screenshot-based question solving work?',

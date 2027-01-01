@@ -47,7 +47,7 @@ function updateDocumentMeta(pathname: string) {
   const seoPage = SEO_PAGES[pathname];
   const title =
     pathname === '/studio'
-      ? 'Beyonder Extension Studio | Ad Blocker San'
+      ? 'Beyonder AI Extension Studio | BEYON AI'
       : seoPage
         ? seoPage.title
         : HOME_SEO_DATA.title;
@@ -537,7 +537,7 @@ function UnlockedStudio() {
 
       <footer className="py-10 px-6 text-center border-t border-white/10 mt-10">
         <p className="text-xs text-zinc-500">
-          Make the extension yours. • Ad Blocker San Studio
+          Go Beyond. Think Smarter. • Beyonder AI Studio
         </p>
       </footer>
 

@@ -2,55 +2,55 @@ const SITE_URL = 'https://extension-w1ac.onrender.com';
 
 const ROUTE_META = {
   '/': {
-    title: 'Ad Blocker San (Beyonder) — AI Browser Extension for Screenshot Question Solving',
+    title: 'Beyonder AI – Intelligent AI Quiz & Browser Assistant',
     description:
-      'AI browser extension for screenshot-based question solving, local Tesseract 5.5.5 OCR, and offline Ollama or cloud Gemini/OpenAI reasoning across Chrome, Edge, Brave, Firefox, and Safari.',
+      'Meet Beyonder AI, an intelligent browser extension for AI-powered question solving, screenshot analysis, OCR text extraction and smarter quiz practice.',
     breadcrumb: null
   },
   '/screenshot-question-solver': {
-    title: 'Screenshot Question Solver Browser Extension | Ad Blocker San',
+    title: 'Screenshot Question Solver AI Extension | Beyonder AI',
     description:
-      'Solve on-screen questions, math formulas, and diagrams directly from any webpage using Shift+X stealth snipping, local Tesseract OCR, and multimodal AI.',
+      'Use Beyonder AI as a screenshot question solver AI and image question solver AI. Capture math, code, and diagrams with Shift+X, local OCR, and Vision AI.',
     breadcrumb: 'Screenshot Question Solver'
   },
   '/ai-study-assistant': {
-    title: 'AI Study Assistant Extension for Practice Quizzes | Ad Blocker San',
+    title: 'AI Quiz Assistant & MCQ Solver Extension | Beyonder AI',
     description:
-      'Zero-interference AI study assistant for Moodle, Canvas, Blackboard, and coding practice platforms with keyboard shortcuts and single or multiple-answer support.',
+      'Distraction-free AI quiz assistant and AI multiple choice question solver for practice quizzes on Moodle, Canvas, Blackboard, and coding platforms.',
     breadcrumb: 'AI Study Assistant'
   },
   '/ocr-text-extraction': {
-    title: 'In-Memory Tesseract 5.5.5 OCR Browser Extension | Ad Blocker San',
+    title: 'OCR Question Solver & Text Extraction | Beyonder AI',
     description:
-      'Extract text from screenshots, dark-mode interfaces, tables, and multi-column layouts using local Tesseract 5.5.5 TSV parsing and Chrome Native Messaging.',
+      'In-memory Tesseract 5.5.5 OCR question solver with TSV reading-order reconstruction, dark-mode inversion, and Vision fallback in the Beyonder AI extension.',
     breadcrumb: 'OCR Text Extraction'
   },
   '/supported-browsers': {
-    title: 'Supported Browsers — Chrome, Edge, Brave, Firefox, Opera & Safari | Ad Blocker San',
+    title: 'Supported Browsers for Beyonder AI Extension | BEYON AI',
     description:
-      'Check compatibility and distribution status for Ad Blocker San across Google Chrome, Microsoft Edge, Brave, Opera, Mozilla Firefox, and Apple Safari.',
+      'Check compatibility for the Beyonder AI browser AI extension across Google Chrome, Microsoft Edge, Brave, Opera, Mozilla Firefox, and Apple Safari.',
     breadcrumb: 'Supported Browsers'
   },
   '/installation-guide': {
-    title: 'How to Install Ad Blocker San on Chrome, Edge, Firefox & Safari',
+    title: 'How to Install Beyonder AI Browser Extension | BEYON AI',
     description:
-      'Clear step-by-step instructions for installing Ad Blocker San via the Microsoft Edge Add-ons Store or custom unpacked packages in Chrome, Brave, Opera, and Firefox.',
+      'Step-by-step installation guide for Beyonder AI on Microsoft Edge, Google Chrome, Brave, Opera, Mozilla Firefox, and Apple Safari.',
     breadcrumb: 'Installation Guide'
   },
   '/local-vs-cloud-ai': {
-    title: 'Local AI Models (Ollama) vs Cloud AI (Gemini & OpenAI) | Ad Blocker San',
+    title: 'Local Ollama vs Cloud Gemini & OpenAI | Beyonder AI',
     description:
-      'Compare 100% offline local Ollama models (gemma3, llama3.2, llava) with cloud Gemini and OpenAI APIs, including automatic cloud-to-Ollama failover.',
+      'Compare offline Ollama models with cloud Gemini and OpenAI in Beyonder AI, including automatic cloud-to-Ollama failover.',
     breadcrumb: 'Local vs Cloud AI'
   },
   '/faq': {
-    title: 'Frequently Asked Questions | Ad Blocker San & Beyonder',
+    title: 'Beyonder AI FAQ — Shortcuts, OCR & Providers | BEYON AI',
     description:
-      'Answers to common questions about Ad Blocker San (Beyonder), Shift+Z/Shift+X/Shift+A shortcuts, Tesseract OCR, Ollama offline mode, and browser installation.',
+      'Answers to common questions about Beyonder AI (BEYON AI), Shift+Z, Shift+X, Shift+A shortcuts, OCR question solving, Ollama offline mode, and setup.',
     breadcrumb: 'FAQ'
   },
   '/studio': {
-    title: 'Beyonder Extension Studio | Ad Blocker San',
+    title: 'Beyonder AI Extension Studio | BEYON AI',
     description: 'Customise extension name, icon, and download browser packages.',
     noindex: true,
     breadcrumb: 'Studio'
@@ -78,18 +78,22 @@ export function injectSeoMetadata(html, reqPath) {
   const graph = [
     {
       '@type': 'Organization',
-      name: 'Ad Blocker San',
+      name: 'Beyonder AI',
+      alternateName: 'BEYON AI',
+      slogan: 'Go Beyond. Think Smarter.',
       url: SITE_URL,
       logo: `${SITE_URL}/beyonder-icon.png`
     },
     {
       '@type': 'WebSite',
-      name: 'Ad Blocker San',
+      name: 'Beyonder AI',
+      alternateName: 'BEYON AI',
       url: SITE_URL
     },
     {
       '@type': 'SoftwareApplication',
-      name: 'Ad Blocker San (Beyonder)',
+      name: 'Beyonder AI',
+      alternateName: 'BEYON AI',
       applicationCategory: 'BrowserApplication',
       operatingSystem: 'Windows, macOS, Linux',
       softwareVersion: '1.0.3',

@@ -32,12 +32,12 @@ export const SeoLandingPage: React.FC<SeoLandingPageProps> = ({ page, onNavigate
           >
             <img
               src="/beyonder-icon.png"
-              alt="Ad Blocker San Beyonder icon"
+              alt="Beyonder AI (BEYON AI) browser extension logo"
               className="w-7 h-7 rounded-lg object-cover"
               width={28}
               height={28}
             />
-            <span>Ad Blocker San</span>
+            <span>BEYON AI</span>
           </a>
 
           <div className="hidden md:flex items-center gap-5 text-xs font-medium text-zinc-300">
@@ -150,9 +150,9 @@ export const SeoLandingPage: React.FC<SeoLandingPageProps> = ({ page, onNavigate
         </section>
 
         <div className="mt-12 liquid-glass rounded-3xl p-7 text-center">
-          <h2 className="text-xl font-semibold text-white">Ready to try Ad Blocker San (Beyonder)?</h2>
+          <h2 className="text-xl font-semibold text-white">Ready to try Beyonder AI?</h2>
           <p className="mt-2 text-sm text-zinc-400">
-            Customise your extension icon and name in the Studio or install from Microsoft Edge Add-ons.
+            Customise your extension icon and name in the Beyonder AI Studio or install from Microsoft Edge Add-ons.
           </p>
           <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3">
             <a
