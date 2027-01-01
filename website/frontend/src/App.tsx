@@ -98,11 +98,15 @@ export default function App() {
     setIsUnlocked(true);
   };
 
-  if (pathname === '/studio') {
+  if (pathname === '/' || pathname === '/studio') {
     if (!isUnlocked) {
       return <PinGate onUnlock={handleUnlock} />;
     }
     return <UnlockedStudio />;
+  }
+
+  if (pathname === '/overview') {
+    return <PublicHomePage onNavigate={navigate} />;
   }
 
   const seoPage = SEO_PAGES[pathname];
@@ -110,7 +114,7 @@ export default function App() {
     return <SeoLandingPage page={seoPage} onNavigate={navigate} />;
   }
 
-  return <PublicHomePage onNavigate={navigate} />;
+  return <PinGate onUnlock={handleUnlock} />;
 }
 
 function UnlockedStudio() {
